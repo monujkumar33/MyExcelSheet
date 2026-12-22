@@ -1,0 +1,3896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#065f46" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GridCraft" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23065f46'/%3E%3Crect x='14' y='16' width='36' height='32' rx='4' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Cline x1='14' y1='26' x2='50' y2='26' stroke='%23ffffff' stroke-width='3'/%3E%3Cline x1='14' y1='37' x2='50' y2='37' stroke='%23ffffff' stroke-width='3'/%3E%3Cline x1='28' y1='16' x2='28' y2='48' stroke='%23ffffff' stroke-width='3'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23065f46'/%3E%3Crect x='38' y='44' width='104' height='92' rx='12' fill='none' stroke='%23ffffff' stroke-width='10'/%3E%3Cline x1='38' y1='74' x2='142' y2='74' stroke='%23ffffff' stroke-width='8'/%3E%3Cline x1='38' y1='105' x2='142' y2='105' stroke='%23ffffff' stroke-width='8'/%3E%3Cline x1='78' y1='44' x2='78' y2='136' stroke='%23ffffff' stroke-width='8'/%3E%3C/svg%3E" />
+  <title>GridCraft — Full-Featured Spreadsheet Studio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f3f4f6; color: #1f2937;
+      user-select: none;
+    }
+    .grid-scroll {
+      overflow: auto;
+      position: relative;
+      background: #ffffff;
+    }
+    table.sheet-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+      width: max-content;
+    }
+    table.sheet-table th, table.sheet-table td {
+      padding: 0;
+      margin: 0;
+      position: relative;
+    }
+    .row-header, .col-header, .corner-header {
+      background: #f3f4f6;
+      color: #4b5563;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      border-right: 1px solid #d1d5db;
+      border-bottom: 1px solid #d1d5db;
+      user-select: none;
+    }
+    .col-header {
+      height: 24px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      cursor: pointer;
+    }
+    .row-header {
+      width: 44px;
+      min-width: 44px;
+      position: sticky;
+      left: 0;
+      z-index: 15;
+      cursor: pointer;
+    }
+    .corner-header {
+      position: sticky;
+      top: 0;
+      left: 0;
+      z-index: 30;
+      width: 44px;
+      min-width: 44px;
+      height: 24px;
+      cursor: pointer;
+    }
+    .col-header.active-hdr, .row-header.active-hdr {
+      background: #d1fae5;
+      color: #065f46;
+      border-color: #10b981;
+    }
+    .col-resizer {
+      position: absolute;
+      right: 0; top: 0; bottom: 0;
+      width: 5px;
+      cursor: col-resize;
+      z-index: 25;
+    }
+    .col-resizer:hover { background: #10b981; }
+    .row-resizer {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 5px;
+      cursor: row-resize;
+      z-index: 25;
+    }
+    .row-resizer:hover { background: #10b981; }
+
+    td.cell {
+      height: 24px;
+      min-width: 96px;
+      background: #fff;
+      font-size: 12.5px;
+      color: #111827;
+      cursor: cell;
+      vertical-align: middle;
+    }
+    .show-gridlines td.cell {
+      border-right: 1px solid #e5e7eb;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    td.cell.frozen-row {
+      position: sticky;
+      top: 24px;
+      z-index: 12;
+      box-shadow: 0 2px 0 #9ca3af;
+    }
+    td.cell.frozen-col {
+      position: sticky;
+      left: 44px;
+      z-index: 11;
+      box-shadow: 2px 0 0 #9ca3af;
+    }
+    td.cell.frozen-row.frozen-col {
+      z-index: 14;
+    }
+    .cell-inner {
+      width: 100%;
+      height: 100%;
+      padding: 2px 6px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      line-height: 1.25;
+    }
+    .cell-inner.wrap-text {
+      white-space: normal;
+      word-break: break-word;
+      overflow: visible;
+    }
+    td.cell.selected {
+      background-color: rgba(16, 185, 129, 0.10) !important;
+    }
+    td.cell.active-cell {
+      outline: 2px solid #059669;
+      outline-offset: -2px;
+      z-index: 10;
+    }
+    td.cell.cut-highlight {
+      outline: 2px dashed #059669;
+      outline-offset: -2px;
+    }
+    .fill-handle {
+      position: absolute;
+      right: -3px;
+      bottom: -3px;
+      width: 8px;
+      height: 8px;
+      background: #059669;
+      border: 1px solid #fff;
+      cursor: crosshair;
+      z-index: 16;
+    }
+    .cell-editor {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: 2px solid #059669;
+      outline-offset: -2px;
+      padding: 2px 6px;
+      font-size: 12.5px;
+      font-family: inherit;
+      background: #fff;
+      color: #111827;
+      z-index: 25;
+      user-select: text;
+    }
+    .ribbon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 28px;
+      padding: 0 7px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #374151;
+      transition: background 0.12s, color 0.12s;
+      cursor: pointer;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .ribbon-btn:hover { background: #e5e7eb; color: #111827; }
+    .ribbon-btn.active { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+    .ribbon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .ribbon-sep { width: 1px; height: 22px; background: #d1d5db; margin: 0 4px; flex-shrink: 0; }
+    .ribbon-tab {
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #d1fae5;
+      border-radius: 5px 5px 0 0;
+      cursor: pointer;
+      transition: all 0.12s;
+      white-space: nowrap;
+    }
+    .ribbon-tab:hover { background: rgba(255,255,255,0.14); color: #fff; }
+    .ribbon-tab.active { background: #f9fafb; color: #065f46; font-weight: 600; }
+    .sheet-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #4b5563;
+      border-right: 1px solid #e5e7eb;
+      cursor: pointer;
+      white-space: nowrap;
+      background: #f3f4f6;
+      transition: background 0.12s;
+    }
+    .sheet-tab:hover { background: #e5e7eb; }
+    .sheet-tab.active {
+      background: #ffffff;
+      color: #059669;
+      font-weight: 600;
+      border-bottom: 2px solid #059669;
+    }
+    .toast-msg {
+      animation: fadeSlide 0.2s ease-out;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      html, body { overflow: visible; height: auto; }
+      .grid-scroll { overflow: visible !important; }
+    }
+    .cell-error { color: #b91c1c !important; font-weight: 600; }
+    .dv-arrow {
+      position: absolute;
+      right: 2px; top: 50%; transform: translateY(-50%);
+      width: 14px; height: 14px;
+      background: #e5e7eb;
+      border-radius: 2px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9px; color: #374151;
+      cursor: pointer;
+      z-index: 13;
+    }
+    .dv-arrow:hover { background: #d1fae5; color: #065f46; }
+    /* Cross-device support: Android, iPhone (iOS Safari), and Desktop */
+    html, body {
+      height: 100vh;
+      height: 100dvh;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+    }
+    header {
+      padding-top: max(8px, env(safe-area-inset-top));
+      padding-left: max(12px, env(safe-area-inset-left));
+      padding-right: max(12px, env(safe-area-inset-right));
+    }
+    footer {
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: max(8px, env(safe-area-inset-left));
+      padding-right: max(8px, env(safe-area-inset-right));
+      min-height: calc(34px + env(safe-area-inset-bottom));
+      height: auto;
+    }
+    .grid-scroll, #ribbonBar, #ribbonTabs, #sheetTabs {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+    button, .ribbon-btn, .ribbon-tab, .sheet-tab, .col-header, .row-header {
+      touch-action: manipulation;
+    }
+    @media (max-width: 768px) {
+      /* Prevent iOS Safari auto-zoom on input focus */
+      .cell-editor, #formulaInput, #nameBox, #modalContent input, #modalContent select, #modalContent textarea, #filterQuery {
+        font-size: 16px !important;
+      }
+      #formulaBarWrap {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      #nameBox {
+        width: 58px !important;
+        height: 36px !important;
+      }
+      #formulaInput {
+        height: 36px !important;
+      }
+      #btnFx, #btnMobileEdit {
+        width: 36px !important;
+        height: 36px !important;
+      }
+      .ribbon-tab {
+        padding: 7px 13px;
+        font-size: 13px;
+      }
+      #ribbonBar {
+        padding: 6px 8px;
+        min-height: 48px;
+      }
+      .ribbon-btn {
+        height: 34px;
+        padding: 0 9px;
+        font-size: 12px;
+      }
+      td.cell {
+        height: 32px !important;
+        font-size: 13px;
+      }
+      .col-header {
+        height: 28px;
+        font-size: 11px;
+      }
+      .row-header, .corner-header {
+        width: 40px;
+        min-width: 40px;
+      }
+      .fill-handle {
+        width: 14px;
+        height: 14px;
+        right: -6px;
+        bottom: -6px;
+      }
+      .sheet-tab {
+        padding: 8px 14px;
+        font-size: 13px;
+      }
+      #chartPanel {
+        position: fixed !important;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        top: auto;
+        width: 100% !important;
+        max-height: 62dvh;
+        border-left: none !important;
+        border-top: 2px solid #059669;
+        border-radius: 16px 16px 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+        z-index: 45;
+      }
+      #modalContent {
+        max-height: 90dvh;
+        border-radius: 14px;
+      }
+      #statusStats {
+        font-size: 10px;
+      }
+    }
+    @media (max-width: 480px) {
+      #statDetails { display: none; }
+      #workbookTitle { width: 132px !important; font-size: 13px; }
+      .ribbon-panel select { height: 34px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-screen overflow-hidden">
+
+  <!-- TOP HEADER BAR -->
+  <header class="no-print bg-[#065f46] text-white px-3 pt-2 flex flex-col gap-1 shrink-0">
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-7 h-7 rounded-md bg-emerald-500/30 border border-emerald-300/40 flex items-center justify-center shrink-0">
+          <i data-lucide="sheet" class="w-4 h-4 text-white"></i>
+        </div>
+        <input id="workbookTitle" type="text" value="GridCraft Workbook"
+          class="bg-transparent text-white font-semibold text-sm px-1.5 py-0.5 rounded border border-transparent hover:border-emerald-300/40 focus:border-white focus:bg-white/10 focus:outline-none w-44 sm:w-56" />
+        <span id="saveIndicator" class="hidden sm:inline text-[11px] text-emerald-200/90">Auto-saved</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btnUndo" title="Undo (Ctrl+Z)" class="p-1.5 rounded hover:bg-white/15 disabled:opacity-40"><i data-lucide="undo-2" class="w-4 h-4"></i></button>
+        <button id="btnRedo" title="Redo (Ctrl+Y)" class="p-1.5 rounded hover:bg-white/15 disabled:opacity-40"><i data-lucide="redo-2" class="w-4 h-4"></i></button>
+        <div class="w-px h-5 bg-emerald-300/30 mx-0.5"></div>
+        <button id="btnSave" data-action="save" title="Save (Ctrl+S)" class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-white/15 hover:bg-white/25 transition">
+          <i data-lucide="save" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Save</span>
+        </button>
+        <button id="btnSaveAs" data-action="saveAs" title="Save As (Ctrl+Shift+S)" class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-white/15 hover:bg-white/25 transition">
+          <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Save As</span>
+        </button>
+        <label class="cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-white/15 hover:bg-white/25 transition" title="Import .xlsx, .xls, .csv">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Import</span>
+          <input id="fileImport" type="file" accept=".xlsx,.xls,.csv,.tsv,.json" class="hidden" />
+        </label>
+        <button id="btnExportMenu" class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium bg-emerald-500 hover:bg-emerald-400 text-white transition shadow-sm">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Export</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Ribbon Tabs -->
+    <nav class="flex items-center gap-1 overflow-x-auto pt-0.5" id="ribbonTabs">
+      <button class="ribbon-tab active" data-tab="home">Home</button>
+      <button class="ribbon-tab" data-tab="insert">Insert</button>
+      <button class="ribbon-tab" data-tab="formulas">Formulas</button>
+      <button class="ribbon-tab" data-tab="data">Data</button>
+      <button class="ribbon-tab" data-tab="view">View</button>
+    </nav>
+  </header>
+
+  <!-- RIBBON TOOLBAR -->
+  <div id="ribbonBar" class="no-print bg-[#f9fafb] border-b border-gray-300 px-3 py-1.5 flex items-center gap-1 overflow-x-auto shrink-0 min-h-[42px]">
+    <!-- HOME TAB -->
+    <div class="ribbon-panel flex items-center gap-1" data-panel="home">
+      <button class="ribbon-btn" data-action="cut" title="Cut (Ctrl+X)"><i data-lucide="scissors" class="w-3.5 h-3.5"></i></button>
+      <button class="ribbon-btn" data-action="copy" title="Copy (Ctrl+C)"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+      <button class="ribbon-btn" data-action="paste" title="Paste (Ctrl+V)"><i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i></button>
+      <button class="ribbon-btn" data-action="clearFormat" title="Clear Formatting"><i data-lucide="eraser" class="w-3.5 h-3.5"></i></button>
+      <div class="ribbon-sep"></div>
+
+      <select id="fmtFont" title="Font Family" class="h-7 text-xs border border-gray-300 rounded px-1 bg-white text-gray-800 focus:outline-none focus:border-emerald-600">
+        <option value="Inter, sans-serif">Inter</option>
+        <option value="Arial, sans-serif">Arial</option>
+        <option value="'Segoe UI', sans-serif">Segoe UI</option>
+        <option value="Georgia, serif">Georgia</option>
+        <option value="'Courier New', monospace">Courier</option>
+      </select>
+      <select id="fmtSize" title="Font Size" class="h-7 w-12 text-xs border border-gray-300 rounded px-1 bg-white text-gray-800 focus:outline-none focus:border-emerald-600">
+        <option value="10">10</option>
+        <option value="11">11</option>
+        <option value="12.5" selected>12</option>
+        <option value="14">14</option>
+        <option value="16">16</option>
+        <option value="18">18</option>
+        <option value="22">22</option>
+      </select>
+      <button class="ribbon-btn font-bold w-7" id="btnBold" data-action="bold" title="Bold (Ctrl+B)">B</button>
+      <button class="ribbon-btn italic w-7" id="btnItalic" data-action="italic" title="Italic (Ctrl+I)">I</button>
+      <button class="ribbon-btn underline w-7" id="btnUnderline" data-action="underline" title="Underline (Ctrl+U)">U</button>
+      <button class="ribbon-btn line-through w-7" id="btnStrike" data-action="strike" title="Strikethrough">S</button>
+
+      <label class="ribbon-btn relative cursor-pointer" title="Text Color">
+        <span class="font-bold text-xs border-b-2 border-gray-900 px-0.5" id="textColorSwatch">A</span>
+        <input type="color" id="fmtTextColor" value="#111827" class="sr-only" />
+      </label>
+      <label class="ribbon-btn relative cursor-pointer" title="Fill Color">
+        <i data-lucide="paint-bucket" class="w-3.5 h-3.5"></i>
+        <input type="color" id="fmtBgColor" value="#fef08a" class="sr-only" />
+      </label>
+      <div class="ribbon-sep"></div>
+
+      <button class="ribbon-btn" data-action="alignLeft" title="Align Left"><i data-lucide="align-left" class="w-3.5 h-3.5"></i></button>
+      <button class="ribbon-btn" data-action="alignCenter" title="Align Center"><i data-lucide="align-center" class="w-3.5 h-3.5"></i></button>
+      <button class="ribbon-btn" data-action="alignRight" title="Align Right"><i data-lucide="align-right" class="w-3.5 h-3.5"></i></button>
+      <button class="ribbon-btn" id="btnWrap" data-action="wrap" title="Wrap Text"><i data-lucide="wrap-text" class="w-3.5 h-3.5"></i></button>
+      <button class="ribbon-btn" data-action="merge" title="Merge & Center"><i data-lucide="table-cells-merge" class="w-3.5 h-3.5"></i><span>Merge</span></button>
+      <div class="ribbon-sep"></div>
+
+      <select id="fmtNumber" title="Number Format" class="h-7 text-xs border border-gray-300 rounded px-1 bg-white text-gray-800 focus:outline-none focus:border-emerald-600">
+        <option value="general">General</option>
+        <option value="number">Number (1,234.56)</option>
+        <option value="currency-inr">Currency (₹)</option>
+        <option value="currency-usd">Currency ($)</option>
+        <option value="percent">Percentage (%)</option>
+        <option value="integer">Integer (1,235)</option>
+        <option value="date">Date</option>
+      </select>
+      <button class="ribbon-btn" data-action="decInc" title="Increase Decimals">.0→.00</button>
+      <button class="ribbon-btn" data-action="decDec" title="Decrease Decimals">.00→.0</button>
+      <div class="ribbon-sep"></div>
+
+      <select id="fmtBorder" title="Borders" class="h-7 text-xs border border-gray-300 rounded px-1 bg-white text-gray-800 focus:outline-none focus:border-emerald-600">
+        <option value="">Borders</option>
+        <option value="all">All Borders</option>
+        <option value="outer">Outside Box</option>
+        <option value="bottom">Bottom Border</option>
+        <option value="top">Top Border</option>
+        <option value="none">No Border</option>
+      </select>
+      <button class="ribbon-btn" data-action="condFmt" title="Conditional Formatting"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-700"></i><span>Cond. Format</span></button>
+    </div>
+
+    <!-- INSERT TAB -->
+    <div class="ribbon-panel hidden flex items-center gap-1" data-panel="insert">
+      <button class="ribbon-btn" data-action="insertRowAbove"><i data-lucide="between-horizontal-start" class="w-3.5 h-3.5"></i><span>Row Above</span></button>
+      <button class="ribbon-btn" data-action="insertRowBelow"><i data-lucide="between-horizontal-end" class="w-3.5 h-3.5"></i><span>Row Below</span></button>
+      <button class="ribbon-btn" data-action="deleteRow"><i data-lucide="trash-2" class="w-3.5 h-3.5 text-red-600"></i><span>Delete Row</span></button>
+      <div class="ribbon-sep"></div>
+      <button class="ribbon-btn" data-action="insertColLeft"><i data-lucide="between-vertical-start" class="w-3.5 h-3.5"></i><span>Col Left</span></button>
+      <button class="ribbon-btn" data-action="insertColRight"><i data-lucide="between-vertical-end" class="w-3.5 h-3.5"></i><span>Col Right</span></button>
+      <button class="ribbon-btn" data-action="deleteCol"><i data-lucide="trash-2" class="w-3.5 h-3.5 text-red-600"></i><span>Delete Col</span></button>
+      <div class="ribbon-sep"></div>
+      <button class="ribbon-btn" data-action="openPivotModal"><i data-lucide="table-properties" class="w-3.5 h-3.5 text-emerald-700"></i><span>Pivot Table</span></button>
+      <button class="ribbon-btn" data-action="openChartModal"><i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-emerald-700"></i><span>Insert Chart</span></button>
+      <button class="ribbon-btn" data-action="addRows"><i data-lucide="plus-square" class="w-3.5 h-3.5"></i><span>+20 Rows</span></button>
+      <div class="ribbon-sep"></div>
+      <select id="templatePicker" class="h-7 text-xs border border-gray-300 rounded px-2 bg-white text-gray-800 focus:outline-none focus:border-emerald-600">
+        <option value="">Load Template...</option>
+        <option value="outstanding">Outstanding Tracker</option>
+        <option value="sales">Sales Dashboard</option>
+        <option value="budget">Monthly Budget</option>
+        <option value="attendance">Attendance Tracker</option>
+        <option value="invoice">Simple Invoice</option>
+        <option value="blank">Blank Workbook</option>
+      </select>
+    </div>
+
+    <!-- FORMULAS TAB -->
+    <div class="ribbon-panel hidden flex items-center gap-1" data-panel="formulas">
+      <button class="ribbon-btn" data-action="openFuncModal"><i data-lucide="function-square" class="w-3.5 h-3.5 text-emerald-700"></i><span>Insert Function</span></button>
+      <div class="ribbon-sep"></div>
+      <button class="ribbon-btn" data-fn="SUM"><span class="font-bold text-emerald-700">Σ</span><span>SUM</span></button>
+      <button class="ribbon-btn" data-fn="AVERAGE">AVERAGE</button>
+      <button class="ribbon-btn" data-fn="COUNT">COUNT</button>
+      <button class="ribbon-btn" data-fn="MIN">MIN</button>
+      <button class="ribbon-btn" data-fn="MAX">MAX</button>
+      <div class="ribbon-sep"></div>
+      <button class="ribbon-btn" data-fn="IF">IF</button>
+      <button class="ribbon-btn" data-fn="VLOOKUP">VLOOKUP</button>
+      <button class="ribbon-btn" data-fn="SUMIF">SUMIF</button>
+      <button class="ribbon-btn" data-fn="COUNTIF">COUNTIF</button>
+      <button class="ribbon-btn" data-fn="CONCAT">CONCAT</button>
+      <button class="ribbon-btn" data-fn="PMT">PMT</button>
+      <div class="ribbon-sep"></div>
+      <button class="ribbon-btn" data-action="toggleShowFormulas" id="btnShowFormulas"><i data-lucide="code" class="w-3.5 h-3.5"></i><span>Show Formulas</span></button>
+      <button class="ribbon-btn" data-action="recalc"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Recalculate</span></button>
+    </div>
+
+    <!-- DATA TAB -->
+    <div class="ribbon-panel hidden flex items-center gap-1" data-panel="data">
+      <button class="ribbon-btn" data-action="sortAsc"><i data-lucide="arrow-up-a-z" class="w-3.5 h-3.5"></i><span>Sort A→Z</span></button>
+      <button class="ribbon-btn" data-action="sortDesc"><i data-lucide="arrow-down-z-a" class="w-3.5 h-3.5"></i><span>Sort Z→A</span></button>
+      <div class="ribbon-sep"></div>
+      <button class="ribbon-btn" id="btnFilter" data-action="toggleFilter"><i data-lucide="filter" class="w-3.5 h-3.5"></i><span>Filter</span></button>
+      <button class="ribbon-btn" data-action="openFindModal"><i data-lucide="search" class="w-3.5 h-3.5"></i><span>Find & Replace</span></button>
+      <div class="ribbon-sep"></div>
+      <button class="ribbon-btn" data-action="removeDupes"><i data-lucide="list-minus" class="w-3.5 h-3.5"></i><span>Remove Duplicates</span></button>
+      <button class="ribbon-btn" data-action="openValidationModal"><i data-lucide="list-checks" class="w-3.5 h-3.5"></i><span>Data Validation</span></button>
+      <button class="ribbon-btn" data-action="openTextToCol"><i data-lucide="columns-3" class="w-3.5 h-3.5"></i><span>Text to Columns</span></button>
+    </div>
+
+    <!-- VIEW TAB -->
+    <div class="ribbon-panel hidden flex items-center gap-1" data-panel="view">
+      <button class="ribbon-btn active" id="btnGridlines" data-action="toggleGridlines"><i data-lucide="grid-3x3" class="w-3.5 h-3.5"></i><span>Gridlines</span></button>
+      <button class="ribbon-btn active" id="btnFormulaBar" data-action="toggleFormulaBar"><i data-lucide="panel-top" class="w-3.5 h-3.5"></i><span>Formula Bar</span></button>
+      <div class="ribbon-sep"></div>
+      <button class="ribbon-btn" id="btnFreezeRow" data-action="toggleFreezeRow"><i data-lucide="snowflake" class="w-3.5 h-3.5"></i><span>Freeze Top Row</span></button>
+      <button class="ribbon-btn" id="btnFreezeCol" data-action="toggleFreezeCol"><i data-lucide="panel-left" class="w-3.5 h-3.5"></i><span>Freeze First Col</span></button>
+      <div class="ribbon-sep"></div>
+      <button class="ribbon-btn" data-action="printSheet"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Print / PDF</span></button>
+      <div class="ribbon-sep"></div>
+      <span class="text-xs text-gray-500 px-1">Zoom:</span>
+      <select id="zoomSelect" class="h-7 text-xs border border-gray-300 rounded px-1 bg-white">
+        <option value="0.8">80%</option>
+        <option value="0.9">90%</option>
+        <option value="1" selected>100%</option>
+        <option value="1.15">115%</option>
+        <option value="1.3">130%</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- FILTER BAR (shown when filter active) -->
+  <div id="filterBar" class="no-print hidden bg-emerald-50 border-b border-emerald-200 px-3 py-1.5 flex items-center gap-2 text-xs shrink-0 flex-wrap">
+    <i data-lucide="filter" class="w-3.5 h-3.5 text-emerald-700"></i>
+    <span class="font-semibold text-emerald-800">Filter Row 1 Column:</span>
+    <select id="filterCol" class="h-6 border border-emerald-300 rounded px-1.5 bg-white text-gray-800"></select>
+    <input id="filterQuery" type="text" placeholder="Contains text or value..." class="h-6 border border-emerald-300 rounded px-2 bg-white text-gray-800 w-44 focus:outline-none focus:border-emerald-600" />
+    <button id="btnApplyFilter" class="px-2 py-0.5 rounded bg-emerald-600 text-white hover:bg-emerald-700 font-medium">Apply</button>
+    <button id="btnClearFilter" class="px-2 py-0.5 rounded bg-white border border-gray-300 text-gray-700 hover:bg-gray-100">Clear Filter</button>
+    <span id="filterStatus" class="text-emerald-700 ml-auto"></span>
+  </div>
+
+  <!-- FORMULA BAR -->
+  <div id="formulaBarWrap" class="no-print bg-white border-b border-gray-300 px-2 py-1 flex items-center gap-1.5 shrink-0">
+    <input id="nameBox" type="text" value="A1" title="Cell or range address (press Enter to jump)"
+      class="w-20 h-7 text-xs font-semibold text-center border border-gray-300 rounded bg-gray-50 text-gray-800 focus:outline-none focus:border-emerald-600 focus:bg-white uppercase" />
+    <div class="w-px h-5 bg-gray-200"></div>
+    <button id="btnFx" title="Insert Function" class="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-emerald-700 font-serif italic font-bold text-sm shrink-0">fx</button>
+    <button id="btnMobileEdit" title="Edit Selected Cell" class="md:hidden w-7 h-7 flex items-center justify-center rounded hover:bg-emerald-50 text-emerald-700 shrink-0"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+    <input id="formulaInput" type="text" placeholder="Enter value or formula (e.g. =SUM(A1:A10))"
+      class="flex-1 h-7 text-xs px-2 border border-gray-200 rounded bg-white text-gray-900 focus:outline-none focus:border-emerald-600 font-mono" />
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 flex min-h-0 overflow-hidden relative">
+    <!-- Spreadsheet Grid -->
+    <div id="gridScroll" class="grid-scroll show-gridlines flex-1 min-w-0">
+      <div id="zoomWrap" style="transform-origin: 0 0;">
+        <table id="sheetTable" class="sheet-table"></table>
+      </div>
+    </div>
+
+    <!-- Docked Chart Panel (optional) -->
+    <aside id="chartPanel" class="no-print hidden w-80 sm:w-96 bg-white border-l border-gray-300 flex flex-col shrink-0 shadow-lg z-20">
+      <div class="px-3 py-2 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+        <div class="flex items-center gap-2">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-700"></i>
+          <span class="text-xs font-semibold text-gray-800">Live Chart</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="btnChartEdit" class="text-[11px] px-2 py-0.5 rounded bg-gray-200 hover:bg-gray-300 text-gray-700">Configure</button>
+          <button id="btnChartClose" class="p-1 rounded hover:bg-gray-200 text-gray-500"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+        </div>
+      </div>
+      <div class="p-3 flex-1 flex flex-col gap-2 min-h-0">
+        <div id="chartMeta" class="text-[11px] text-gray-500"></div>
+        <div class="relative h-72 w-full">
+          <canvas id="liveChartCanvas"></canvas>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- SHEET TABS & STATUS BAR -->
+  <footer class="no-print bg-[#f3f4f6] border-t border-gray-300 flex items-center justify-between gap-2 px-2 h-8 shrink-0 text-xs overflow-x-auto">
+    <div class="flex items-center h-full min-w-0">
+      <button id="btnAddSheet" title="Add Sheet" class="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-200 text-gray-700 shrink-0 mr-1">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+      </button>
+      <div id="sheetTabs" class="flex items-center h-full overflow-x-auto"></div>
+    </div>
+    <div id="statusStats" class="flex items-center gap-3 text-[11px] text-gray-600 pr-2 shrink-0">
+      <span id="statMode" class="font-medium text-emerald-700">Ready</span>
+      <span id="statDetails"></span>
+    </div>
+  </footer>
+
+  <!-- CONTEXT MENU -->
+  <div id="contextMenu" class="hidden fixed z-50 bg-white border border-gray-200 rounded-lg shadow-xl py-1 w-48 text-xs text-gray-700">
+    <button class="ctx-item w-full px-3 py-1.5 text-left hover:bg-emerald-50 hover:text-emerald-800 flex justify-between" data-action="cut"><span>Cut</span><span class="text-gray-400">Ctrl+X</span></button>
+    <button class="ctx-item w-full px-3 py-1.5 text-left hover:bg-emerald-50 hover:text-emerald-800 flex justify-between" data-action="copy"><span>Copy</span><span class="text-gray-400">Ctrl+C</span></button>
+    <button class="ctx-item w-full px-3 py-1.5 text-left hover:bg-emerald-50 hover:text-emerald-800 flex justify-between" data-action="paste"><span>Paste</span><span class="text-gray-400">Ctrl+V</span></button>
+    <div class="my-1 border-t border-gray-100"></div>
+    <button class="ctx-item w-full px-3 py-1.5 text-left hover:bg-emerald-50" data-action="insertRowAbove">Insert Row Above</button>
+    <button class="ctx-item w-full px-3 py-1.5 text-left hover:bg-emerald-50" data-action="insertRowBelow">Insert Row Below</button>
+    <button class="ctx-item w-full px-3 py-1.5 text-left hover:bg-emerald-50" data-action="insertColLeft">Insert Column Left</button>
+    <button class="ctx-item w-full px-3 py-1.5 text-left hover:bg-emerald-50" data-action="insertColRight">Insert Column Right</button>
+    <div class="my-1 border-t border-gray-100"></div>
+    <button class="ctx-item w-full px-3 py-1.5 text-left hover:bg-red-50 text-red-600" data-action="deleteRow">Delete Row</button>
+    <button class="ctx-item w-full px-3 py-1.5 text-left hover:bg-red-50 text-red-600" data-action="deleteCol">Delete Column</button>
+    <div class="my-1 border-t border-gray-100"></div>
+    <button class="ctx-item w-full px-3 py-1.5 text-left hover:bg-emerald-50" data-action="clearContents">Clear Contents</button>
+    <button class="ctx-item w-full px-3 py-1.5 text-left hover:bg-emerald-50" data-action="sortAsc">Sort A → Z</button>
+    <button class="ctx-item w-full px-3 py-1.5 text-left hover:bg-emerald-50" data-action="sortDesc">Sort Z → A</button>
+  </div>
+
+  <!-- EXPORT DROPDOWN -->
+  <div id="exportMenu" class="hidden fixed z-50 bg-white border border-gray-200 rounded-lg shadow-xl py-1 w-52 text-xs text-gray-700">
+    <button class="w-full px-3 py-2 text-left hover:bg-emerald-50 flex items-center gap-2" data-export="xlsx">
+      <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-700"></i>
+      <div><div class="font-semibold">Excel Workbook (.xlsx)</div><div class="text-[10px] text-gray-500">All sheets with formulas</div></div>
+    </button>
+    <button class="w-full px-3 py-2 text-left hover:bg-emerald-50 flex items-center gap-2" data-export="csv">
+      <i data-lucide="file-text" class="w-4 h-4 text-blue-600"></i>
+      <div><div class="font-semibold">CSV (.csv)</div><div class="text-[10px] text-gray-500">Active sheet values</div></div>
+    </button>
+    <button class="w-full px-3 py-2 text-left hover:bg-emerald-50 flex items-center gap-2" data-export="json">
+      <i data-lucide="braces" class="w-4 h-4 text-amber-600"></i>
+      <div><div class="font-semibold">JSON (.json)</div><div class="text-[10px] text-gray-500">Backup entire workbook</div></div>
+    </button>
+    <div class="my-1 border-t border-gray-100"></div>
+    <button class="w-full px-3 py-2 text-left hover:bg-emerald-50 flex items-center gap-2" data-export="print">
+      <i data-lucide="printer" class="w-4 h-4 text-gray-600"></i>
+      <div><div class="font-semibold">Print / Save as PDF</div><div class="text-[10px] text-gray-500">Clean print layout</div></div>
+    </button>
+  </div>
+
+  <!-- DATA VALIDATION DROPDOWN POPUP -->
+  <div id="dvPopup" class="hidden fixed z-50 bg-white border border-gray-300 rounded shadow-lg py-1 max-h-48 overflow-auto text-xs min-w-[120px]"></div>
+
+  <!-- MODAL BACKDROP & CONTAINER -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div id="modalContent" class="bg-white rounded-xl shadow-2xl border border-gray-200 w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden"></div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastBox" class="fixed bottom-10 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+  (function() {
+    'use strict';
+
+    // ==================== UTILITIES ====================
+    function colToLetter(c) {
+      let s = '';
+      c = c + 1;
+      while (c > 0) {
+        const m = (c - 1) % 26;
+        s = String.fromCharCode(65 + m) + s;
+        c = Math.floor((c - 1) / 26);
+      }
+      return s;
+    }
+    function letterToCol(str) {
+      str = str.toUpperCase();
+      let res = 0;
+      for (let i = 0; i < str.length; i++) {
+        res = res * 26 + (str.charCodeAt(i) - 64);
+      }
+      return res - 1;
+    }
+    function cellKey(r, c) { return `${colToLetter(c)}${r + 1}`; }
+    function parseCellRef(ref) {
+      const m = ref.trim().match(/^(\$?)([A-Za-z]+)(\$?)(\d+)$/);
+      if (!m) return null;
+      return {
+        absCol: m[1] === '$',
+        col: letterToCol(m[2]),
+        absRow: m[3] === '$',
+        row: parseInt(m[4], 10) - 1
+      };
+    }
+    function parseRangeStr(str) {
+      str = str.trim().replace(/\$/g, '');
+      const parts = str.split(':');
+      if (parts.length === 1) {
+        const p = parseCellRef(parts[0]);
+        if (!p) return null;
+        return { r1: p.row, c1: p.col, r2: p.row, c2: p.col };
+      }
+      const p1 = parseCellRef(parts[0]);
+      const p2 = parseCellRef(parts[1]);
+      if (!p1 || !p2) return null;
+      return {
+        r1: Math.min(p1.row, p2.row),
+        c1: Math.min(p1.col, p2.col),
+        r2: Math.max(p1.row, p2.row),
+        c2: Math.max(p1.col, p2.col)
+      };
+    }
+    function normSel(s) {
+      return {
+        r1: Math.min(s.r1, s.r2),
+        c1: Math.min(s.c1, s.c2),
+        r2: Math.max(s.r1, s.r2),
+        c2: Math.max(s.c1, s.c2)
+      };
+    }
+    function cloneDeep(obj) { return JSON.parse(JSON.stringify(obj)); }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-red-700' : type === 'success' ? 'bg-emerald-700' : 'bg-gray-800';
+      el.className = `toast-msg ${bg} text-white text-xs font-medium px-3 py-2 rounded-lg shadow-lg`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2600);
+    }
+
+    // ==================== STATE ====================
+    const STORAGE_KEY = 'gridcraft_workbook_v2';
+    let state = {
+      title: 'GridCraft Workbook',
+      activeSheetId: 's1',
+      sheets: [],
+      showGridlines: true,
+      showFormulaBar: true,
+      showFormulas: false,
+      zoom: 1,
+      chartConfig: null
+    };
+    let sel = { r1: 0, c1: 0, r2: 0, c2: 0 };
+    let activeCell = { r: 0, c: 0 };
+    let editing = null; // { r, c }
+    let clipboard = null; // { mode: 'copy'|'cut', sheetId, range, data }
+    let undoStack = [];
+    let redoStack = [];
+    let isDraggingSel = false;
+    let isFilling = false;
+    let fillEnd = null;
+    let activeChart = null;
+    let filterState = { active: false, col: 0, query: '' };
+    let evalCache = {};
+    let evalVisiting = new Set();
+
+    function createEmptySheet(id, name, rows = 50, cols = 26) {
+      return {
+        id, name, rows, cols,
+        cells: {}, // key "A1" -> { v: raw string/number, s: { bold, italic, underline, strike, color, bg, align, wrap, font, size, fmt, dec, border }, dv: ['opt1','opt2'] }
+        colWidths: {},
+        rowHeights: {},
+        merges: [], // [{ r1, c1, r2, c2 }]
+        condRules: [], // [{ range, op, val, val2, bg, color }]
+        freezeRow: false,
+        freezeCol: false
+      };
+    }
+
+    function getSheet(id = state.activeSheetId) {
+      return state.sheets.find(s => s.id === id) || state.sheets[0];
+    }
+    function getSheetByName(name) {
+      const clean = name.replace(/^'|'$/g, '').toLowerCase();
+      return state.sheets.find(s => s.name.toLowerCase() === clean);
+    }
+
+    function ensureCell(sheet, r, c) {
+      const k = cellKey(r, c);
+      if (!sheet.cells[k]) sheet.cells[k] = { v: '', s: {} };
+      if (!sheet.cells[k].s) sheet.cells[k].s = {};
+      return sheet.cells[k];
+    }
+
+    function pushUndo() {
+      undoStack.push(JSON.stringify({ sheets: state.sheets, activeSheetId: state.activeSheetId, title: state.title }));
+      if (undoStack.length > 40) undoStack.shift();
+      redoStack = [];
+      updateUndoRedoBtns();
+    }
+    function updateUndoRedoBtns() {
+      document.getElementById('btnUndo').disabled = undoStack.length === 0;
+      document.getElementById('btnRedo').disabled = redoStack.length === 0;
+    }
+    function undo() {
+      if (!undoStack.length) return;
+      redoStack.push(JSON.stringify({ sheets: state.sheets, activeSheetId: state.activeSheetId, title: state.title }));
+      const prev = JSON.parse(undoStack.pop());
+      state.sheets = prev.sheets;
+      state.activeSheetId = prev.activeSheetId;
+      state.title = prev.title;
+      document.getElementById('workbookTitle').value = state.title;
+      invalidateEval();
+      renderAll();
+      saveState();
+      updateUndoRedoBtns();
+    }
+    function redo() {
+      if (!redoStack.length) return;
+      undoStack.push(JSON.stringify({ sheets: state.sheets, activeSheetId: state.activeSheetId, title: state.title }));
+      const next = JSON.parse(redoStack.pop());
+      state.sheets = next.sheets;
+      state.activeSheetId = next.activeSheetId;
+      state.title = next.title;
+      document.getElementById('workbookTitle').value = state.title;
+      invalidateEval();
+      renderAll();
+      saveState();
+      updateUndoRedoBtns();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          title: state.title,
+          activeSheetId: state.activeSheetId,
+          sheets: state.sheets,
+          chartConfig: state.chartConfig
+        }));
+        document.getElementById('saveIndicator').textContent = 'Saved ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.sheets) && parsed.sheets.length > 0) {
+            state.title = parsed.title || 'GridCraft Workbook';
+            state.sheets = parsed.sheets;
+            state.activeSheetId = parsed.activeSheetId || parsed.sheets[0].id;
+            state.chartConfig = parsed.chartConfig || null;
+            return true;
+          }
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    // ==================== TEMPLATES ====================
+    function buildTemplate(type) {
+      if (type === 'outstanding') {
+        const s = createEmptySheet('s1', 'Outstanding', 50, 15);
+        s.merges = [{ r1: 0, c1: 0, r2: 0, c2: 9 }];
+        const titleCell = ensureCell(s, 0, 0);
+        titleCell.v = 'OUTSTANDING OF KHEREM TEA COMPANY';
+        titleCell.s = { bold: true, size: 14, bg: '#065f46', color: '#ffffff', align: 'center' };
+
+        const headers = ['BROKER NAME', 'PARTY NAME', 'DISPATCH DATE', 'GST BILL NO', 'GRAND TOTAL', 'TOTAL DUE', 'DUE/CD', 'DUE DATE', 'OVERDUE DAYS', 'STATUS'];
+        headers.forEach((h, c) => {
+          const cell = ensureCell(s, 1, c);
+          cell.v = h;
+          cell.s = { bold: true, bg: '#d1fae5', color: '#065f46', align: 'center', borderTop: true, borderBottom: true };
+        });
+
+        const dataRows = [
+          ['DIRECT', 'ARDAMAN SINGH', '18-07-2026', 'KTC/TI/26-27/074', 10500, 10500, 'DUE', '01-09-2026', '90 DAYS', 'OVERDUE'],
+          ['MIHIR PAREKH', 'C. SOMABHAI & CO.', '19-07-2026', 'KTC/TI/26-27/081', 128625, 128625, 'DUE', '02-09-2026', '89 DAYS', 'OVERDUE'],
+          ['MIHIR PAREKH', 'C. SOMABHAI & CO.', '29-07-2026', 'KTC/TI/26-27/088', 198450, 198450, 'DUE', '12-09-2026', '79 DAYS', 'OVERDUE'],
+          ['MALLICK DESAI', 'M/S. A.R. TRADING CO.', '30-08-2026', 'KTC/TI/26-27/113', 298594, 298594, 'DUE', '14-10-2026', '47 DAYS', 'OVERDUE'],
+          ['SANTOSH SHARMA (ELITE)', 'SHEKHAR GANAPATI GUNAKI', '16-10-2026', 'KTC/TI/26-27/155', 68513, 68513, 'DUE', '30-11-2026', '0 DAYS', 'NO DUE'],
+          ['RAMIZ ALI', 'DADHIMATI TEA TRADERS', '16-10-2026', 'KTC/TI/26-27/157', 70875, 70875, 'DUE', '30-11-2026', '0 DAYS', 'NO DUE'],
+          ['RAMIZ ALI', 'DADHIMATI TEA TRADERS', '30-10-2026', 'KTC/TI/26-27/162', 70875, 70875, 'DUE', '14-12-2026', '0 DAYS', 'NO DUE'],
+          ['KRUNAL MEHTA', 'OM TEA & TRADING CO.', '30-10-2026', 'KTC/TI/26-27/163', 125024, 125024, 'DUE', '14-12-2026', '0 DAYS', 'NO DUE'],
+          ['AMIT KEJRIWAL', 'TODAY TEA LIMITED', '06-11-2026', 'KTC/TI/26-27/172', 428400, 428400, 'DUE', '21-12-2026', '0 DAYS', 'NO DUE'],
+          ['AMIT KEJRIWAL', 'TODAY TEA LIMITED', '06-11-2026', 'KTC/TI/26-27/173', 281531, 281531, 'DUE', '21-12-2026', '0 DAYS', 'NO DUE'],
+          ['AMIT KEJRIWAL', 'TODAY TEA LIMITED', '11-11-2026', 'KTC/TI/26-27/174', 285863, 285863, 'DUE', '26-12-2026', '0 DAYS', 'NO DUE'],
+          ['AMIT KEJRIWAL', 'TODAY TEA LIMITED', '16-11-2026', 'KTC/TI/26-27/179', 138600, 138600, 'DUE', '31-12-2026', '0 DAYS', 'NO DUE'],
+          ['AMIT KEJRIWAL', 'TODAY TEA LIMITED', '16-11-2026', 'KTC/TI/26-27/180', 432863, 432863, 'DUE', '31-12-2026', '0 DAYS', 'NO DUE'],
+          ['NIRALJI', 'MEHTA TEA PVT. LTD.', '28-11-2026', 'KTC/TI/26-27/194', 736470, 736470, 'DUE', '12-01-2027', '0 DAYS', 'NO DUE'],
+          ['AMIT KEJRIWAL', 'TODAY TEA LTD', '29-11-2026', 'KTC/TI/26-27/196', 290063, 290063, 'DUE', '13-01-2027', '0 DAYS', 'NO DUE'],
+          ['AMIT KEJRIWAL', 'TODAY TEA LTD', '29-11-2026', 'KTC/TI/26-27/197', 445043, 445043, 'DUE', '13-01-2027', '0 DAYS', 'NO DUE'],
+          ['AMIT KEJRIWAL', 'TODAY TEA LTD', '06-12-2026', 'KTC/TI/26-27/206', 594904, 594904, 'DUE', '20-01-2027', '0 DAYS', 'NO DUE']
+        ];
+
+        dataRows.forEach((row, i) => {
+          const r = i + 2;
+          row.forEach((val, c) => {
+            const cell = ensureCell(s, r, c);
+            cell.v = String(val);
+            if (c === 2 || c === 7 || c === 8 || c === 9 || c === 6) cell.s.align = 'center';
+            if (c === 4 || c === 5) cell.s.fmt = 'currency-inr';
+            if (c === 6) cell.dv = ['DUE', 'CD', 'PAID'];
+            if (c === 9) cell.dv = ['OVERDUE', 'NO DUE', 'PAID'];
+          });
+        });
+
+        const totR = 2 + dataRows.length;
+        const tLbl = ensureCell(s, totR, 0);
+        tLbl.v = 'TOTAL';
+        tLbl.s = { bold: true, bg: '#ecfdf5', borderTop: true, borderBottom: true };
+        for (let c = 1; c <= 9; c++) {
+          const cell = ensureCell(s, totR, c);
+          cell.s = { bold: true, bg: '#ecfdf5', borderTop: true, borderBottom: true };
+        }
+        const totE = ensureCell(s, totR, 4);
+        totE.v = '=SUM(E3:E19)';
+        totE.s = { bold: true, bg: '#ecfdf5', fmt: 'currency-inr', align: 'right', borderTop: true, borderBottom: true };
+        const totF = ensureCell(s, totR, 5);
+        totF.v = '=SUM(F3:F19)';
+        totF.s = { bold: true, bg: '#ecfdf5', fmt: 'currency-inr', align: 'right', borderTop: true, borderBottom: true };
+
+        s.condRules = [
+          { range: 'J3:J19', op: 'eq', val: 'OVERDUE', bg: '#fee2e2', color: '#991b1b' },
+          { range: 'J3:J19', op: 'eq', val: 'NO DUE', bg: '#d1fae5', color: '#065f46' },
+          { range: 'J3:J19', op: 'eq', val: 'PAID', bg: '#dbeafe', color: '#1e40af' }
+        ];
+        s.colWidths = { 0: 175, 1: 195, 2: 112, 3: 132, 4: 118, 5: 118, 6: 75, 7: 105, 8: 108, 9: 95 };
+
+        // Sheet 2: Broker Summary with live cross-sheet SUMIF/COUNTIF
+        const s2 = createEmptySheet('s2', 'Broker Summary', 30, 8);
+        s2.merges = [{ r1: 0, c1: 0, r2: 0, c2: 3 }];
+        const s2t = ensureCell(s2, 0, 0);
+        s2t.v = 'BROKER-WISE OUTSTANDING SUMMARY';
+        s2t.s = { bold: true, size: 13, bg: '#065f46', color: '#ffffff', align: 'center' };
+        ['BROKER NAME', 'INVOICES', 'TOTAL DUE (₹)', 'SHARE %'].forEach((h, c) => {
+          const cell = ensureCell(s2, 1, c);
+          cell.v = h;
+          cell.s = { bold: true, bg: '#d1fae5', color: '#065f46', align: c === 0 ? 'left' : 'right', borderTop: true, borderBottom: true };
+        });
+        const brokers = ['AMIT KEJRIWAL', 'NIRALJI', 'MIHIR PAREKH', 'MALLICK DESAI', 'RAMIZ ALI', 'KRUNAL MEHTA', 'SANTOSH SHARMA (ELITE)', 'DIRECT'];
+        brokers.forEach((b, i) => {
+          const r = i + 2;
+          ensureCell(s2, r, 0).v = b;
+          const cnt = ensureCell(s2, r, 1);
+          cnt.v = `=COUNTIF(Outstanding!A3:A19,A${r + 1})`;
+          cnt.s = { align: 'right' };
+          const amt = ensureCell(s2, r, 2);
+          amt.v = `=SUMIF(Outstanding!A3:A19,A${r + 1},Outstanding!F3:F19)`;
+          amt.s = { fmt: 'currency-inr', align: 'right' };
+          const sh = ensureCell(s2, r, 3);
+          sh.v = `=C${r + 1}/C11`;
+          sh.s = { fmt: 'percent', align: 'right' };
+        });
+        const bTot = 2 + brokers.length;
+        ensureCell(s2, bTot, 0).v = 'TOTAL';
+        ensureCell(s2, bTot, 0).s = { bold: true, bg: '#ecfdf5', borderTop: true, borderBottom: true };
+        ensureCell(s2, bTot, 1).v = '=SUM(B3:B10)';
+        ensureCell(s2, bTot, 1).s = { bold: true, bg: '#ecfdf5', align: 'right', borderTop: true, borderBottom: true };
+        ensureCell(s2, bTot, 2).v = '=SUM(C3:C10)';
+        ensureCell(s2, bTot, 2).s = { bold: true, bg: '#ecfdf5', fmt: 'currency-inr', align: 'right', borderTop: true, borderBottom: true };
+        ensureCell(s2, bTot, 3).v = '=SUM(D3:D10)';
+        ensureCell(s2, bTot, 3).s = { bold: true, bg: '#ecfdf5', fmt: 'percent', align: 'right', borderTop: true, borderBottom: true };
+        s2.colWidths = { 0: 205, 1: 90, 2: 140, 3: 95 };
+
+        return {
+          title: 'Outstanding 26-27 (KTC)',
+          sheets: [s, s2],
+          chartConfig: { type: 'bar', labelCol: 0, valCol: 2, sheetId: 's2', title: 'Broker-wise Total Due (₹)' }
+        };
+      }
+      if (type === 'blank') {
+        const s = createEmptySheet('s1', 'Sheet1');
+        return { title: 'Untitled Workbook', sheets: [s], chartConfig: null };
+      }
+      if (type === 'budget') {
+        const s = createEmptySheet('s1', 'Monthly Budget');
+        s.freezeRow = true;
+        const rows = [
+          ['Category', 'Planned (₹)', 'Actual (₹)', 'Difference (₹)', 'Status'],
+          ['Housing / Rent', 18000, 18000, '=B2-C2', '=IF(D2>=0,"On Track","Over Budget")'],
+          ['Groceries', 8500, 9200, '=B3-C3', '=IF(D3>=0,"On Track","Over Budget")'],
+          ['Utilities & Internet', 3200, 2950, '=B4-C4', '=IF(D4>=0,"On Track","Over Budget")'],
+          ['Transport / Fuel', 4000, 3600, '=B5-C5', '=IF(D5>=0,"On Track","Over Budget")'],
+          ['Dining Out', 3500, 4100, '=B6-C6', '=IF(D6>=0,"On Track","Over Budget")'],
+          ['Savings & SIP', 12000, 12000, '=B7-C7', '=IF(D7>=0,"On Track","Over Budget")'],
+          ['Subscriptions', 1500, 1500, '=B8-C8', '=IF(D8>=0,"On Track","Over Budget")'],
+          ['Total', '=SUM(B2:B8)', '=SUM(C2:C8)', '=SUM(D2:D8)', '=IF(D9>=0,"Surplus","Deficit")']
+        ];
+        rows.forEach((row, r) => row.forEach((val, c) => {
+          const cell = ensureCell(s, r, c);
+          cell.v = String(val);
+          if (r === 0) cell.s = { bold: true, bg: '#065f46', color: '#ffffff', align: 'center' };
+          if (r === 8) cell.s = { bold: true, bg: '#ecfdf5', borderTop: true, borderBottom: true };
+          if (r > 0 && c >= 1 && c <= 3) cell.s.fmt = 'currency-inr';
+        }));
+        s.colWidths = { 0: 170, 1: 120, 2: 120, 3: 125, 4: 120 };
+        s.condRules = [{ range: 'D2:D8', op: 'lt', val: 0, bg: '#fee2e2', color: '#991b1b' }, { range: 'D2:D8', op: 'gt', val: 0, bg: '#d1fae5', color: '#065f46' }];
+        return {
+          title: 'Monthly Budget Planner',
+          sheets: [s],
+          chartConfig: { type: 'bar', range: 'A1:C8', title: 'Planned vs Actual Spend (₹)' }
+        };
+      }
+      if (type === 'attendance') {
+        const s = createEmptySheet('s1', 'Attendance');
+        s.freezeRow = true;
+        const hdr = ['Employee', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Present Days', 'Attendance %'];
+        const data = [
+          ['Aarav Sharma', 'P', 'P', 'P', 'A', 'P', '=COUNTIF(B2:F2,"P")', '=G2/5'],
+          ['Priya Nair', 'P', 'P', 'P', 'P', 'P', '=COUNTIF(B3:F3,"P")', '=G3/5'],
+          ['Rohan Verma', 'P', 'L', 'P', 'P', 'A', '=COUNTIF(B4:F4,"P")', '=G4/5'],
+          ['Meera Das', 'P', 'P', 'P', 'P', 'P', '=COUNTIF(B5:F5,"P")', '=G5/5'],
+          ['Kabir Roy', 'A', 'P', 'P', 'P', 'P', '=COUNTIF(B6:F6,"P")', '=G6/5'],
+          ['Team Avg', '', '', '', '', '', '=AVERAGE(G2:G6)', '=AVERAGE(H2:H6)']
+        ];
+        hdr.forEach((h, c) => {
+          const cell = ensureCell(s, 0, c); cell.v = h;
+          cell.s = { bold: true, bg: '#1e3a8a', color: '#fff', align: 'center' };
+        });
+        data.forEach((row, idx) => row.forEach((val, c) => {
+          const r = idx + 1;
+          const cell = ensureCell(s, r, c); cell.v = String(val);
+          if (c >= 1 && c <= 5 && idx < 5) {
+            cell.s.align = 'center';
+            cell.dv = ['P', 'A', 'L'];
+          }
+          if (c === 7) cell.s.fmt = 'percent';
+          if (idx === 5) cell.s = { ...cell.s, bold: true, bg: '#eff6ff', borderTop: true };
+        }));
+        s.condRules = [
+          { range: 'B2:F6', op: 'eq', val: 'P', bg: '#d1fae5', color: '#065f46' },
+          { range: 'B2:F6', op: 'eq', val: 'A', bg: '#fee2e2', color: '#991b1b' },
+          { range: 'B2:F6', op: 'eq', val: 'L', bg: '#fef3c7', color: '#92400e' }
+        ];
+        s.colWidths = { 0: 150, 1: 60, 2: 60, 3: 60, 4: 60, 5: 60, 6: 105, 7: 110 };
+        return { title: 'Team Attendance Tracker', sheets: [s], chartConfig: null };
+      }
+      if (type === 'invoice') {
+        const s = createEmptySheet('s1', 'Invoice');
+        const entries = [
+          [0, 0, 'INVOICE', { bold: true, size: 18, color: '#065f46' }],
+          [0, 4, 'INV-2026-104', { bold: true, align: 'right' }],
+          [1, 0, 'Bill To: Northeast Tech Solutions', { italic: true, color: '#4b5563' }],
+          [1, 4, '=TODAY()', { align: 'right', fmt: 'date' }],
+          [3, 0, 'Item Description', { bold: true, bg: '#065f46', color: '#fff' }],
+          [3, 1, 'Qty', { bold: true, bg: '#065f46', color: '#fff', align: 'center' }],
+          [3, 2, 'Unit Price (₹)', { bold: true, bg: '#065f46', color: '#fff', align: 'right' }],
+          [3, 3, 'Tax %', { bold: true, bg: '#065f46', color: '#fff', align: 'center' }],
+          [3, 4, 'Line Total (₹)', { bold: true, bg: '#065f46', color: '#fff', align: 'right' }],
+          [4, 0, 'Web App Design & Build', {}], [4, 1, '1', { align: 'center' }], [4, 2, '45000', { fmt: 'currency-inr' }], [4, 3, '0.18', { fmt: 'percent' }], [4, 4, '=B5*C5*(1+D5)', { fmt: 'currency-inr' }],
+          [5, 0, 'Cloud Hosting Setup', {}], [5, 1, '1', { align: 'center' }], [5, 2, '8500', { fmt: 'currency-inr' }], [5, 3, '0.18', { fmt: 'percent' }], [5, 4, '=B6*C6*(1+D6)', { fmt: 'currency-inr' }],
+          [6, 0, 'Staff Training Hours', {}], [6, 1, '6', { align: 'center' }], [6, 2, '1800', { fmt: 'currency-inr' }], [6, 3, '0.18', { fmt: 'percent' }], [6, 4, '=B7*C7*(1+D7)', { fmt: 'currency-inr' }],
+          [8, 3, 'Subtotal', { bold: true, align: 'right' }], [8, 4, '=SUMPRODUCT_ALT', {}],
+          [9, 3, 'GST Total', { bold: true, align: 'right' }], [9, 4, '=E11-E9', { fmt: 'currency-inr' }],
+          [10, 3, 'Grand Total', { bold: true, bg: '#d1fae5', align: 'right', borderTop: true, borderBottom: true }], [10, 4, '=SUM(E5:E7)', { bold: true, bg: '#d1fae5', fmt: 'currency-inr', borderTop: true, borderBottom: true }]
+        ];
+        entries.forEach(([r, c, v, st]) => {
+          const cell = ensureCell(s, r, c);
+          cell.v = v === '=SUMPRODUCT_ALT' ? '=B5*C5+B6*C6+B7*C7' : v;
+          cell.s = { ...st };
+          if (v === '=SUMPRODUCT_ALT') cell.s.fmt = 'currency-inr';
+        });
+        s.colWidths = { 0: 210, 1: 60, 2: 120, 3: 85, 4: 130 };
+        return { title: 'Invoice INV-2026-104', sheets: [s], chartConfig: null };
+      }
+      // Default: Sales Dashboard (2 sheets with cross-sheet formulas!)
+      const s1 = createEmptySheet('s1', 'Sales Data');
+      s1.freezeRow = true;
+      const hdr = ['Date', 'Product', 'Region', 'Units', 'Unit Price (₹)', 'Revenue (₹)', 'Target Status'];
+      const rows = [
+        ['2026-12-01', 'Laptop Pro 14', 'North', 8, 62000, '=D2*E2', '=IF(F2>=400000,"Exceeded","Normal")'],
+        ['2026-12-02', 'Wireless Mouse', 'East', 45, 950, '=D3*E3', '=IF(F3>=400000,"Exceeded","Normal")'],
+        ['2026-12-03', '4K Monitor 27"', 'West', 14, 24500, '=D4*E4', '=IF(F4>=400000,"Exceeded","Normal")'],
+        ['2026-12-04', 'Mechanical Keyboard', 'South', 30, 3800, '=D5*E5', '=IF(F5>=400000,"Exceeded","Normal")'],
+        ['2026-12-05', 'Laptop Pro 14', 'East', 11, 62000, '=D6*E6', '=IF(F6>=400000,"Exceeded","Normal")'],
+        ['2026-12-06', 'USB-C Dock', 'North', 22, 4200, '=D7*E7', '=IF(F7>=400000,"Exceeded","Normal")'],
+        ['2026-12-07', '4K Monitor 27"', 'South', 9, 24500, '=D8*E8', '=IF(F8>=400000,"Exceeded","Normal")'],
+        ['2026-12-08', 'Noise-Cancel Headset', 'West', 18, 7500, '=D9*E9', '=IF(F9>=400000,"Exceeded","Normal")'],
+        ['Total / Avg', '', '', '=SUM(D2:D9)', '=AVERAGE(E2:E9)', '=SUM(F2:F9)', '=COUNTIF(G2:G9,"Exceeded")&" Hit"']
+      ];
+      hdr.forEach((h, c) => {
+        const cell = ensureCell(s1, 0, c);
+        cell.v = h;
+        cell.s = { bold: true, bg: '#065f46', color: '#ffffff', align: 'center' };
+      });
+      rows.forEach((row, i) => {
+        const r = i + 1;
+        row.forEach((v, c) => {
+          const cell = ensureCell(s1, r, c);
+          cell.v = String(v);
+          if (i === 8) {
+            cell.s = { bold: true, bg: '#ecfdf5', borderTop: true, borderBottom: true };
+          }
+          if (c === 3) cell.s.align = 'right';
+          if (c === 4 || c === 5) cell.s.fmt = 'currency-inr';
+          if (c === 6) cell.s.align = 'center';
+        });
+      });
+      s1.colWidths = { 0: 105, 1: 165, 2: 85, 3: 75, 4: 120, 5: 130, 6: 115 };
+      s1.condRules = [
+        { range: 'G2:G9', op: 'eq', val: 'Exceeded', bg: '#d1fae5', color: '#065f46' }
+      ];
+
+      const s2 = createEmptySheet('s2', 'Summary');
+      const sumData = [
+        ['Regional Sales Summary', '', ''],
+        ['Region', 'Revenue (₹)', 'Share %'],
+        ['North', "=SUMIF('Sales Data'!C2:C9,\"North\",'Sales Data'!F2:F9)", '=B3/B7'],
+        ['East', "=SUMIF('Sales Data'!C2:C9,\"East\",'Sales Data'!F2:F9)", '=B4/B7'],
+        ['West', "=SUMIF('Sales Data'!C2:C9,\"West\",'Sales Data'!F2:F9)", '=B5/B7'],
+        ['South', "=SUMIF('Sales Data'!C2:C9,\"South\",'Sales Data'!F2:F9)", '=B6/B7'],
+        ['Grand Total', '=SUM(B3:B6)', '=SUM(C3:C6)'],
+        ['', '', ''],
+        ['KPI Metric', 'Value', ''],
+        ['Total Units Sold', "=SUM('Sales Data'!D2:D9)", ''],
+        ['Highest Order Revenue', "=MAX('Sales Data'!F2:F9)", ''],
+        ['Average Order Revenue', "=AVERAGE('Sales Data'!F2:F9)", '']
+      ];
+      sumData.forEach((row, r) => row.forEach((v, c) => {
+        const cell = ensureCell(s2, r, c);
+        cell.v = String(v);
+        if (r === 0 && c === 0) cell.s = { bold: true, size: 14, color: '#065f46' };
+        if (r === 1 || r === 8) cell.s = { bold: true, bg: '#065f46', color: '#fff', align: 'center' };
+        if (r === 6) cell.s = { bold: true, bg: '#ecfdf5', borderTop: true, borderBottom: true };
+        if (r >= 2 && r <= 6 && c === 1) cell.s.fmt = 'currency-inr';
+        if (r >= 2 && r <= 6 && c === 2) cell.s.fmt = 'percent';
+        if (r >= 10 && r <= 11 && c === 1) cell.s.fmt = 'currency-inr';
+      }));
+      s2.merges = [{ r1: 0, c1: 0, r2: 0, c2: 2 }];
+      s2.colWidths = { 0: 185, 1: 140, 2: 95 };
+
+      return {
+        title: 'Sales Dashboard 2026',
+        sheets: [s1, s2],
+        chartConfig: { type: 'bar', range: 'B1:B9', labelCol: 1, valCol: 5, sheetId: 's1', title: 'Revenue by Product (₹)' }
+      };
+    }
+
+    // ==================== FORMULA ENGINE ====================
+    function invalidateEval() {
+      evalCache = {};
+      evalVisiting = new Set();
+    }
+
+    function getRawVal(sheet, r, c) {
+      const cell = sheet.cells[cellKey(r, c)];
+      return cell ? (cell.v ?? '') : '';
+    }
+
+    function evalCell(sheet, r, c) {
+      const ck = `${sheet.id}!${r},${c}`;
+      if (evalCache.hasOwnProperty(ck)) return evalCache[ck];
+      if (evalVisiting.has(ck)) return '#CIRC!';
+
+      const raw = getRawVal(sheet, r, c);
+      if (raw === '' || raw === null || raw === undefined) {
+        evalCache[ck] = '';
+        return '';
+      }
+      const str = String(raw);
+      if (!str.startsWith('=')) {
+        const num = toNumberStrict(str);
+        const res = num !== null ? num : str;
+        evalCache[ck] = res;
+        return res;
+      }
+
+      evalVisiting.add(ck);
+      let res;
+      try {
+        res = evaluateFormula(str.slice(1), sheet);
+      } catch (e) {
+        res = e.message && e.message.startsWith('#') ? e.message : '#ERROR!';
+      }
+      evalVisiting.delete(ck);
+      evalCache[ck] = res;
+      return res;
+    }
+
+    function toNumberStrict(val) {
+      if (typeof val === 'number') return isFinite(val) ? val : null;
+      if (typeof val === 'boolean') return null;
+      const s = String(val).trim();
+      if (s === '') return null;
+      const cleaned = s.replace(/,/g, '');
+      if (/^[+-]?\d+(\.\d+)?$/.test(cleaned)) return Number(cleaned);
+      if (/^[+-]?\d+(\.\d+)?%$/.test(cleaned)) return Number(cleaned.slice(0, -1)) / 100;
+      return null;
+    }
+
+    function toNum(v) {
+      if (typeof v === 'number') return isFinite(v) ? v : 0;
+      if (typeof v === 'boolean') return v ? 1 : 0;
+      if (v === '' || v === null || v === undefined) return 0;
+      if (isErr(v)) throw new Error(v);
+      const n = toNumberStrict(v);
+      if (n !== null) return n;
+      throw new Error('#VALUE!');
+    }
+    function isErr(v) { return typeof v === 'string' && /^#[A-Z0-9\/]+!?$/.test(v); }
+
+    function tokenize(expr) {
+      const tokens = [];
+      let i = 0;
+      while (i < expr.length) {
+        const ch = expr[i];
+        if (/\s/.test(ch)) { i++; continue; }
+        // String literal
+        if (ch === '"') {
+          let s = ''; i++;
+          while (i < expr.length) {
+            if (expr[i] === '"' && expr[i + 1] === '"') { s += '"'; i += 2; }
+            else if (expr[i] === '"') { i++; break; }
+            else { s += expr[i++]; }
+          }
+          tokens.push({ t: 'str', v: s });
+          continue;
+        }
+        // Quoted sheet ref e.g. 'Sales Data'!A1:B5
+        if (ch === "'") {
+          let sh = ''; i++;
+          while (i < expr.length && expr[i] !== "'") sh += expr[i++];
+          i++; // closing quote
+          if (expr[i] === '!') {
+            i++;
+            let ref = '';
+            while (i < expr.length && /[A-Za-z0-9$:]/.test(expr[i])) ref += expr[i++];
+            tokens.push({ t: 'ref', sheet: sh, ref });
+            continue;
+          }
+          tokens.push({ t: 'str', v: sh });
+          continue;
+        }
+        // Numbers
+        if (/\d/.test(ch) || (ch === '.' && /\d/.test(expr[i + 1]))) {
+          let n = '';
+          while (i < expr.length && /[\d.]/.test(expr[i])) n += expr[i++];
+          tokens.push({ t: 'num', v: parseFloat(n) });
+          continue;
+        }
+        // Two-char ops
+        const two = expr.slice(i, i + 2);
+        if (['<=', '>=', '<>'].includes(two)) {
+          tokens.push({ t: 'op', v: two }); i += 2; continue;
+        }
+        if ('+-*/^%&=<>(),;:'.includes(ch)) {
+          if (ch === '(' || ch === ')') tokens.push({ t: 'paren', v: ch });
+          else if (ch === ',' || ch === ';') tokens.push({ t: 'comma', v: ch });
+          else if (ch === ':') tokens.push({ t: 'colon', v: ch });
+          else tokens.push({ t: 'op', v: ch });
+          i++; continue;
+        }
+        // Identifiers / refs / sheet!ref / functions / booleans
+        if (/[A-Za-z_$]/.test(ch)) {
+          let id = '';
+          while (i < expr.length && /[A-Za-z0-9_$.]/.test(expr[i])) id += expr[i++];
+          if (expr[i] === '!') {
+            i++;
+            let ref = '';
+            while (i < expr.length && /[A-Za-z0-9$:]/.test(expr[i])) ref += expr[i++];
+            tokens.push({ t: 'ref', sheet: id, ref });
+            continue;
+          }
+          if (expr[i] === '(') {
+            tokens.push({ t: 'fn', v: id.toUpperCase() });
+            continue;
+          }
+          if (id.toUpperCase() === 'TRUE') { tokens.push({ t: 'bool', v: true }); continue; }
+          if (id.toUpperCase() === 'FALSE') { tokens.push({ t: 'bool', v: false }); continue; }
+          // Check if cell ref
+          if (parseCellRef(id)) {
+            if (expr[i] === ':') {
+              i++;
+              let id2 = '';
+              while (i < expr.length && /[A-Za-z0-9$]/.test(expr[i])) id2 += expr[i++];
+              tokens.push({ t: 'ref', sheet: null, ref: id + ':' + id2 });
+            } else {
+              tokens.push({ t: 'ref', sheet: null, ref: id });
+            }
+            continue;
+          }
+          tokens.push({ t: 'id', v: id });
+          continue;
+        }
+        throw new Error('#ERROR!');
+      }
+      return tokens;
+    }
+
+    function evaluateFormula(expr, currentSheet) {
+      const tokens = tokenize(expr);
+      let pos = 0;
+
+      function peek() { return tokens[pos]; }
+      function consume() { return tokens[pos++]; }
+
+      function resolveRange(tok) {
+        const targetSheet = tok.sheet ? getSheetByName(tok.sheet) : currentSheet;
+        if (!targetSheet) throw new Error('#REF!');
+        const rng = parseRangeStr(tok.ref);
+        if (!rng) throw new Error('#REF!');
+        return { sheet: targetSheet, ...rng };
+      }
+
+      function rangeToArray(rangeObj) {
+        const arr = [];
+        for (let r = rangeObj.r1; r <= rangeObj.r2; r++) {
+          for (let c = rangeObj.c1; c <= rangeObj.c2; c++) {
+            arr.push(evalCell(rangeObj.sheet, r, c));
+          }
+        }
+        return arr;
+      }
+
+      function rangeToMatrix(rangeObj) {
+        const mat = [];
+        for (let r = rangeObj.r1; r <= rangeObj.r2; r++) {
+          const row = [];
+          for (let c = rangeObj.c1; c <= rangeObj.c2; c++) {
+            row.push(evalCell(rangeObj.sheet, r, c));
+          }
+          mat.push(row);
+        }
+        return mat;
+      }
+
+      function flattenArgs(args) {
+        const out = [];
+        args.forEach(a => {
+          if (a && a.__isRange) out.push(...rangeToArray(a));
+          else out.push(a);
+        });
+        return out;
+      }
+
+      function evalCriteria(val, criteria) {
+        const critStr = String(criteria);
+        const m = critStr.match(/^(<=|>=|<>|<|>|=)(.*)$/);
+        if (m) {
+          const op = m[1], rhsRaw = m[2];
+          const rhsNum = toNumberStrict(rhsRaw);
+          const lhsNum = toNumberStrict(val);
+          if (rhsNum !== null && lhsNum !== null) {
+            if (op === '=') return lhsNum === rhsNum;
+            if (op === '<>') return lhsNum !== rhsNum;
+            if (op === '<') return lhsNum < rhsNum;
+            if (op === '>') return lhsNum > rhsNum;
+            if (op === '<=') return lhsNum <= rhsNum;
+            if (op === '>=') return lhsNum >= rhsNum;
+          }
+          const l = String(val).toLowerCase(), r = rhsRaw.toLowerCase();
+          if (op === '=') return l === r;
+          if (op === '<>') return l !== r;
+          return false;
+        }
+        const n1 = toNumberStrict(val), n2 = toNumberStrict(criteria);
+        if (n1 !== null && n2 !== null) return n1 === n2;
+        if (critStr.includes('*') || critStr.includes('?')) {
+          const re = new RegExp('^' + critStr.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$', 'i');
+          return re.test(String(val));
+        }
+        return String(val).toLowerCase() === critStr.toLowerCase();
+      }
+
+      function callFunc(name, args) {
+        const val = (x) => (x && x.__isRange) ? evalCell(x.sheet, x.r1, x.c1) : x;
+        switch (name) {
+          case 'SUM': return flattenArgs(args).reduce((acc, v) => acc + (typeof v === 'number' ? v : (toNumberStrict(v) || 0)), 0);
+          case 'PRODUCT': return flattenArgs(args).reduce((acc, v) => typeof v === 'number' ? acc * v : acc, 1);
+          case 'AVERAGE': {
+            const nums = flattenArgs(args).filter(v => typeof v === 'number');
+            if (!nums.length) throw new Error('#DIV/0!');
+            return nums.reduce((a, b) => a + b, 0) / nums.length;
+          }
+          case 'COUNT': return flattenArgs(args).filter(v => typeof v === 'number').length;
+          case 'COUNTA': return flattenArgs(args).filter(v => v !== '' && v !== null && v !== undefined).length;
+          case 'COUNTBLANK': return flattenArgs(args).filter(v => v === '' || v === null || v === undefined).length;
+          case 'MIN': {
+            const nums = flattenArgs(args).filter(v => typeof v === 'number');
+            return nums.length ? Math.min(...nums) : 0;
+          }
+          case 'MAX': {
+            const nums = flattenArgs(args).filter(v => typeof v === 'number');
+            return nums.length ? Math.max(...nums) : 0;
+          }
+          case 'MEDIAN': {
+            const nums = flattenArgs(args).filter(v => typeof v === 'number').sort((a, b) => a - b);
+            if (!nums.length) return 0;
+            const mid = Math.floor(nums.length / 2);
+            return nums.length % 2 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
+          }
+          case 'STDEV': {
+            const nums = flattenArgs(args).filter(v => typeof v === 'number');
+            if (nums.length < 2) throw new Error('#DIV/0!');
+            const mean = nums.reduce((a, b) => a + b, 0) / nums.length;
+            return Math.sqrt(nums.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / (nums.length - 1));
+          }
+          case 'COUNTIF': {
+            const rng = args[0] && args[0].__isRange ? rangeToArray(args[0]) : [val(args[0])];
+            const crit = val(args[1]);
+            return rng.filter(v => evalCriteria(v, crit)).length;
+          }
+          case 'SUMIF': {
+            const rng = args[0] && args[0].__isRange ? rangeToArray(args[0]) : [val(args[0])];
+            const crit = val(args[1]);
+            const sumRng = args[2] ? (args[2].__isRange ? rangeToArray(args[2]) : [val(args[2])]) : rng;
+            let total = 0;
+            for (let i = 0; i < rng.length; i++) {
+              if (evalCriteria(rng[i], crit)) {
+                const n = typeof sumRng[i] === 'number' ? sumRng[i] : (toNumberStrict(sumRng[i]) || 0);
+                total += n;
+              }
+            }
+            return total;
+          }
+          case 'AVERAGEIF': {
+            const rng = args[0] && args[0].__isRange ? rangeToArray(args[0]) : [val(args[0])];
+            const crit = val(args[1]);
+            const avgRng = args[2] ? (args[2].__isRange ? rangeToArray(args[2]) : [val(args[2])]) : rng;
+            let total = 0, cnt = 0;
+            for (let i = 0; i < rng.length; i++) {
+              if (evalCriteria(rng[i], crit) && typeof avgRng[i] === 'number') { total += avgRng[i]; cnt++; }
+            }
+            if (!cnt) throw new Error('#DIV/0!');
+            return total / cnt;
+          }
+          case 'IF': {
+            const cond = val(args[0]);
+            return cond ? (args[1] !== undefined ? val(args[1]) : true) : (args[2] !== undefined ? val(args[2]) : false);
+          }
+          case 'IFS': {
+            for (let i = 0; i < args.length - 1; i += 2) {
+              if (val(args[i])) return val(args[i + 1]);
+            }
+            throw new Error('#N/A');
+          }
+          case 'IFERROR': {
+            const a = val(args[0]);
+            return isErr(a) ? val(args[1]) : a;
+          }
+          case 'AND': return flattenArgs(args).every(v => Boolean(v));
+          case 'OR': return flattenArgs(args).some(v => Boolean(v));
+          case 'NOT': return !Boolean(val(args[0]));
+          case 'ABS': return Math.abs(toNum(val(args[0])));
+          case 'ROUND': {
+            const n = toNum(val(args[0])), d = args[1] !== undefined ? toNum(val(args[1])) : 0;
+            const p = Math.pow(10, d);
+            return Math.round(n * p) / p;
+          }
+          case 'ROUNDUP': {
+            const n = toNum(val(args[0])), d = args[1] !== undefined ? toNum(val(args[1])) : 0;
+            const p = Math.pow(10, d);
+            return (n >= 0 ? Math.ceil(n * p) : Math.floor(n * p)) / p;
+          }
+          case 'ROUNDDOWN': case 'INT': {
+            const n = toNum(val(args[0]));
+            if (name === 'INT') return Math.floor(n);
+            const d = args[1] !== undefined ? toNum(val(args[1])) : 0;
+            const p = Math.pow(10, d);
+            return Math.trunc(n * p) / p;
+          }
+          case 'SQRT': {
+            const n = toNum(val(args[0]));
+            if (n < 0) throw new Error('#NUM!');
+            return Math.sqrt(n);
+          }
+          case 'POWER': return Math.pow(toNum(val(args[0])), toNum(val(args[1])));
+          case 'MOD': {
+            const a = toNum(val(args[0])), b = toNum(val(args[1]));
+            if (b === 0) throw new Error('#DIV/0!');
+            return a % b;
+          }
+          case 'RAND': return Math.random();
+          case 'RANDBETWEEN': {
+            const lo = Math.ceil(toNum(val(args[0]))), hi = Math.floor(toNum(val(args[1])));
+            return Math.floor(Math.random() * (hi - lo + 1)) + lo;
+          }
+          case 'CONCAT': case 'CONCATENATE': return flattenArgs(args).map(v => String(v ?? '')).join('');
+          case 'UPPER': return String(val(args[0]) ?? '').toUpperCase();
+          case 'LOWER': return String(val(args[0]) ?? '').toLowerCase();
+          case 'PROPER': return String(val(args[0]) ?? '').replace(/\w\S*/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+          case 'LEN': return String(val(args[0]) ?? '').length;
+          case 'TRIM': return String(val(args[0]) ?? '').trim().replace(/\s+/g, ' ');
+          case 'LEFT': return String(val(args[0]) ?? '').slice(0, args[1] !== undefined ? toNum(val(args[1])) : 1);
+          case 'RIGHT': {
+            const s = String(val(args[0]) ?? ''), n = args[1] !== undefined ? toNum(val(args[1])) : 1;
+            return n === 0 ? '' : s.slice(-n);
+          }
+          case 'MID': {
+            const s = String(val(args[0]) ?? ''), start = toNum(val(args[1])) - 1, len = toNum(val(args[2]));
+            return s.slice(start, start + len);
+          }
+          case 'SUBSTITUTE': {
+            const s = String(val(args[0]) ?? ''), oldS = String(val(args[1]) ?? ''), newS = String(val(args[2]) ?? '');
+            return s.split(oldS).join(newS);
+          }
+          case 'FIND': {
+            const needle = String(val(args[0]) ?? ''), hay = String(val(args[1]) ?? '');
+            const idx = hay.indexOf(needle, (args[2] ? toNum(val(args[2])) - 1 : 0));
+            if (idx === -1) throw new Error('#VALUE!');
+            return idx + 1;
+          }
+          case 'SEARCH': {
+            const needle = String(val(args[0]) ?? '').toLowerCase(), hay = String(val(args[1]) ?? '').toLowerCase();
+            const idx = hay.indexOf(needle, (args[2] ? toNum(val(args[2])) - 1 : 0));
+            if (idx === -1) throw new Error('#VALUE!');
+            return idx + 1;
+          }
+          case 'VLOOKUP': {
+            const key = val(args[0]);
+            if (!args[1] || !args[1].__isRange) throw new Error('#REF!');
+            const mat = rangeToMatrix(args[1]);
+            const colIdx = toNum(val(args[2])) - 1;
+            const exact = args[3] !== undefined ? !Boolean(val(args[3])) : true;
+            if (colIdx < 0 || colIdx >= mat[0].length) throw new Error('#REF!');
+            for (let i = 0; i < mat.length; i++) {
+              const cmp = String(mat[i][0]).toLowerCase() === String(key).toLowerCase();
+              if (cmp || (!exact && toNum(mat[i][0]) <= toNum(key))) return mat[i][colIdx];
+            }
+            throw new Error('#N/A');
+          }
+          case 'HLOOKUP': {
+            const key = val(args[0]);
+            if (!args[1] || !args[1].__isRange) throw new Error('#REF!');
+            const mat = rangeToMatrix(args[1]);
+            const rowIdx = toNum(val(args[2])) - 1;
+            if (rowIdx < 0 || rowIdx >= mat.length) throw new Error('#REF!');
+            for (let c = 0; c < mat[0].length; c++) {
+              if (String(mat[0][c]).toLowerCase() === String(key).toLowerCase()) return mat[rowIdx][c];
+            }
+            throw new Error('#N/A');
+          }
+          case 'INDEX': {
+            if (!args[0] || !args[0].__isRange) throw new Error('#REF!');
+            const mat = rangeToMatrix(args[0]);
+            const r = toNum(val(args[1])) - 1;
+            const c = args[2] !== undefined ? toNum(val(args[2])) - 1 : 0;
+            if (!mat[r] || mat[r][c] === undefined) throw new Error('#REF!');
+            return mat[r][c];
+          }
+          case 'MATCH': {
+            const key = val(args[0]);
+            const arr = args[1] && args[1].__isRange ? rangeToArray(args[1]) : [val(args[1])];
+            for (let i = 0; i < arr.length; i++) {
+              if (String(arr[i]).toLowerCase() === String(key).toLowerCase()) return i + 1;
+            }
+            throw new Error('#N/A');
+          }
+          case 'XLOOKUP': {
+            const key = val(args[0]);
+            const lookup = args[1] && args[1].__isRange ? rangeToArray(args[1]) : [];
+            const ret = args[2] && args[2].__isRange ? rangeToArray(args[2]) : [];
+            const notFound = args[3] !== undefined ? val(args[3]) : '#N/A';
+            for (let i = 0; i < lookup.length; i++) {
+              if (String(lookup[i]).toLowerCase() === String(key).toLowerCase()) return ret[i];
+            }
+            return notFound;
+          }
+          case 'CHOOSE': {
+            const idx = Math.floor(toNum(val(args[0])));
+            if (idx < 1 || idx >= args.length) throw new Error('#VALUE!');
+            return val(args[idx]);
+          }
+          case 'TODAY': {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          }
+          case 'NOW': {
+            const d = new Date();
+            return d.toISOString().slice(0, 16).replace('T', ' ');
+          }
+          case 'DATE': {
+            const y = toNum(val(args[0])), m = toNum(val(args[1])), d = toNum(val(args[2]));
+            return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          }
+          case 'YEAR': return new Date(val(args[0])).getFullYear();
+          case 'MONTH': return new Date(val(args[0])).getMonth() + 1;
+          case 'DAY': return new Date(val(args[0])).getDate();
+          case 'PMT': {
+            const rate = toNum(val(args[0])), nper = toNum(val(args[1])), pv = toNum(val(args[2]));
+            if (rate === 0) return -pv / nper;
+            return -(pv * rate * Math.pow(1 + rate, nper)) / (Math.pow(1 + rate, nper) - 1);
+          }
+          case 'FV': {
+            const rate = toNum(val(args[0])), nper = toNum(val(args[1])), pmt = toNum(val(args[2])), pv = args[3] ? toNum(val(args[3])) : 0;
+            if (rate === 0) return -(pv + pmt * nper);
+            return -(pv * Math.pow(1 + rate, nper) + pmt * ((Math.pow(1 + rate, nper) - 1) / rate));
+          }
+          case 'PV': {
+            const rate = toNum(val(args[0])), nper = toNum(val(args[1])), pmt = toNum(val(args[2])), fv = args[3] ? toNum(val(args[3])) : 0;
+            if (rate === 0) return -(fv + pmt * nper);
+            return -(fv + pmt * ((Math.pow(1 + rate, nper) - 1) / rate)) / Math.pow(1 + rate, nper);
+          }
+          default: throw new Error('#NAME?');
+        }
+      }
+
+      // Recursive descent parser
+      function parseComparison() {
+        let left = parseConcat();
+        while (peek() && peek().t === 'op' && ['=', '<>', '<', '>', '<=', '>='].includes(peek().v)) {
+          const op = consume().v;
+          const right = parseConcat();
+          const l = (left && left.__isRange) ? evalCell(left.sheet, left.r1, left.c1) : left;
+          const r = (right && right.__isRange) ? evalCell(right.sheet, right.r1, right.c1) : right;
+          const ln = toNumberStrict(l), rn = toNumberStrict(r);
+          if (ln !== null && rn !== null) {
+            if (op === '=') left = ln === rn;
+            else if (op === '<>') left = ln !== rn;
+            else if (op === '<') left = ln < rn;
+            else if (op === '>') left = ln > rn;
+            else if (op === '<=') left = ln <= rn;
+            else if (op === '>=') left = ln >= rn;
+          } else {
+            const ls = String(l).toLowerCase(), rs = String(r).toLowerCase();
+            if (op === '=') left = ls === rs;
+            else if (op === '<>') left = ls !== rs;
+            else if (op === '<') left = ls < rs;
+            else if (op === '>') left = ls > rs;
+            else if (op === '<=') left = ls <= rs;
+            else if (op === '>=') left = ls >= rs;
+          }
+        }
+        return left;
+      }
+
+      function parseConcat() {
+        let left = parseAdd();
+        while (peek() && peek().t === 'op' && peek().v === '&') {
+          consume();
+          const right = parseAdd();
+          const l = (left && left.__isRange) ? evalCell(left.sheet, left.r1, left.c1) : left;
+          const r = (right && right.__isRange) ? evalCell(right.sheet, right.r1, right.c1) : right;
+          left = String(l ?? '') + String(r ?? '');
+        }
+        return left;
+      }
+
+      function parseAdd() {
+        let left = parseMul();
+        while (peek() && peek().t === 'op' && (peek().v === '+' || peek().v === '-')) {
+          const op = consume().v;
+          const right = parseMul();
+          const l = toNum((left && left.__isRange) ? evalCell(left.sheet, left.r1, left.c1) : left);
+          const r = toNum((right && right.__isRange) ? evalCell(right.sheet, right.r1, right.c1) : right);
+          left = op === '+' ? l + r : l - r;
+        }
+        return left;
+      }
+
+      function parseMul() {
+        let left = parsePow();
+        while (peek() && peek().t === 'op' && (peek().v === '*' || peek().v === '/')) {
+          const op = consume().v;
+          const right = parsePow();
+          const l = toNum((left && left.__isRange) ? evalCell(left.sheet, left.r1, left.c1) : left);
+          const r = toNum((right && right.__isRange) ? evalCell(right.sheet, right.r1, right.c1) : right);
+          if (op === '/' && r === 0) throw new Error('#DIV/0!');
+          left = op === '*' ? l * r : l / r;
+        }
+        return left;
+      }
+
+      function parsePow() {
+        let left = parseUnary();
+        while (peek() && peek().t === 'op' && peek().v === '^') {
+          consume();
+          const right = parseUnary();
+          const l = toNum((left && left.__isRange) ? evalCell(left.sheet, left.r1, left.c1) : left);
+          const r = toNum((right && right.__isRange) ? evalCell(right.sheet, right.r1, right.c1) : right);
+          left = Math.pow(l, r);
+        }
+        return left;
+      }
+
+      function parseUnary() {
+        if (peek() && peek().t === 'op' && (peek().v === '-' || peek().v === '+')) {
+          const op = consume().v;
+          const v = parseUnary();
+          const n = toNum((v && v.__isRange) ? evalCell(v.sheet, v.r1, v.c1) : v);
+          return op === '-' ? -n : n;
+        }
+        let val = parsePrimary();
+        while (peek() && peek().t === 'op' && peek().v === '%') {
+          consume();
+          val = toNum((val && val.__isRange) ? evalCell(val.sheet, val.r1, val.c1) : val) / 100;
+        }
+        return val;
+      }
+
+      function parsePrimary() {
+        const tok = peek();
+        if (!tok) return '';
+        if (tok.t === 'num' || tok.t === 'str' || tok.t === 'bool') {
+          consume(); return tok.v;
+        }
+        if (tok.t === 'paren' && tok.v === '(') {
+          consume();
+          const v = parseComparison();
+          if (peek() && peek().t === 'paren' && peek().v === ')') consume();
+          return v;
+        }
+        if (tok.t === 'fn') {
+          const fnName = consume().v;
+          if (peek() && peek().t === 'paren' && peek().v === '(') consume();
+          const args = [];
+          if (!(peek() && peek().t === 'paren' && peek().v === ')')) {
+            args.push(parseComparison());
+            while (peek() && peek().t === 'comma') {
+              consume();
+              args.push(parseComparison());
+            }
+          }
+          if (peek() && peek().t === 'paren' && peek().v === ')') consume();
+          return callFunc(fnName, args);
+        }
+        if (tok.t === 'ref') {
+          consume();
+          const rng = resolveRange(tok);
+          rng.__isRange = true;
+          return rng;
+        }
+        if (tok.t === 'id') {
+          consume();
+          throw new Error('#NAME?');
+        }
+        consume();
+        return '';
+      }
+
+      const result = parseComparison();
+      if (result && result.__isRange) {
+        return evalCell(result.sheet, result.r1, result.c1);
+      }
+      return result;
+    }
+
+    // Shift relative cell references when dragging fill handle
+    function shiftFormula(formula, dR, dC) {
+      if (!String(formula).startsWith('=')) return formula;
+      return formula.replace(/(\$?)([A-Z]+)(\$?)(\d+)/g, (match, absC, colStr, absR, rowStr) => {
+        const c = letterToCol(colStr);
+        const r = parseInt(rowStr, 10) - 1;
+        const nc = absC ? c : Math.max(0, c + dC);
+        const nr = absR ? r : Math.max(0, r + dR);
+        return `${absC}${colToLetter(nc)}${absR}${nr + 1}`;
+      });
+    }
+
+    // ==================== FORMATTING ====================
+    function formatValue(val, style = {}) {
+      if (val === '' || val === null || val === undefined) return '';
+      if (isErr(val)) return val;
+      if (typeof val === 'boolean') return val ? 'TRUE' : 'FALSE';
+      const fmt = style.fmt || 'general';
+      const dec = style.dec;
+      if (fmt === 'date') {
+        const d = new Date(val);
+        if (!isNaN(d.getTime())) return d.toLocaleDateString('en-IN');
+        return String(val);
+      }
+      if (typeof val === 'number') {
+        if (!isFinite(val)) return '#NUM!';
+        if (fmt === 'currency-inr') {
+          const digits = dec !== undefined ? dec : (Number.isInteger(val) ? 0 : 2);
+          return '₹' + val.toLocaleString('en-IN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+        }
+        if (fmt === 'currency-usd') {
+          const digits = dec !== undefined ? dec : 2;
+          return '$' + val.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+        }
+        if (fmt === 'percent') {
+          const digits = dec !== undefined ? dec : 1;
+          return (val * 100).toFixed(digits) + '%';
+        }
+        if (fmt === 'integer') return Math.round(val).toLocaleString('en-IN');
+        if (fmt === 'number') {
+          const digits = dec !== undefined ? dec : 2;
+          return val.toLocaleString('en-IN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+        }
+        if (dec !== undefined) return val.toFixed(dec);
+        return Number.isInteger(val) ? String(val) : String(Math.round(val * 1e6) / 1e6);
+      }
+      return String(val);
+    }
+
+    function getCondStyle(sheet, r, c, val) {
+      if (!sheet.condRules || !sheet.condRules.length) return null;
+      for (const rule of sheet.condRules) {
+        const rng = parseRangeStr(rule.range);
+        if (!rng || r < rng.r1 || r > rng.r2 || c < rng.c1 || c > rng.c2) continue;
+        const nVal = typeof val === 'number' ? val : toNumberStrict(val);
+        const nTarget = toNumberStrict(rule.val);
+        let hit = false;
+        if (rule.op === 'gt' && nVal !== null && nTarget !== null) hit = nVal > nTarget;
+        else if (rule.op === 'lt' && nVal !== null && nTarget !== null) hit = nVal < nTarget;
+        else if (rule.op === 'eq') hit = String(val).toLowerCase() === String(rule.val).toLowerCase();
+        else if (rule.op === 'contains') hit = String(val).toLowerCase().includes(String(rule.val).toLowerCase());
+        else if (rule.op === 'between' && nVal !== null) {
+          const n2 = toNumberStrict(rule.val2);
+          if (nTarget !== null && n2 !== null) hit = nVal >= nTarget && nVal <= n2;
+        }
+        if (hit) return { bg: rule.bg, color: rule.color };
+      }
+      return null;
+    }
+
+    // ==================== MERGE HELPERS ====================
+    function getMergeForCell(sheet, r, c) {
+      if (!sheet.merges) return null;
+      return sheet.merges.find(m => r >= m.r1 && r <= m.r2 && c >= m.c1 && c <= m.c2) || null;
+    }
+
+    // ==================== RENDERING ====================
+    function renderAll() {
+      renderSheetTabs();
+      renderGrid();
+      syncFormulaBar();
+      syncToolbarState();
+      updateStatusStats();
+      if (state.chartConfig && !document.getElementById('chartPanel').classList.contains('hidden')) {
+        renderLiveChart();
+      }
+      lucide.createIcons();
+    }
+
+    function renderSheetTabs() {
+      const container = document.getElementById('sheetTabs');
+      container.innerHTML = '';
+      state.sheets.forEach(sh => {
+        const tab = document.createElement('div');
+        tab.className = 'sheet-tab' + (sh.id === state.activeSheetId ? ' active' : '');
+        tab.innerHTML = `<span>${escapeHtml(sh.name)}</span>`;
+        if (state.sheets.length > 1) {
+          const del = document.createElement('button');
+          del.className = 'text-gray-400 hover:text-red-600 ml-1 text-[10px] leading-none';
+          del.title = 'Delete sheet';
+          del.textContent = '×';
+          del.addEventListener('click', (e) => {
+            e.stopPropagation();
+            pushUndo();
+            state.sheets = state.sheets.filter(x => x.id !== sh.id);
+            if (state.activeSheetId === sh.id) state.activeSheetId = state.sheets[0].id;
+            invalidateEval();
+            renderAll();
+            saveState();
+          });
+          tab.appendChild(del);
+        }
+        tab.addEventListener('click', () => {
+          if (state.activeSheetId !== sh.id) {
+            commitEdit();
+            state.activeSheetId = sh.id;
+            sel = { r1: 0, c1: 0, r2: 0, c2: 0 };
+            activeCell = { r: 0, c: 0 };
+            filterState.active = false;
+            document.getElementById('filterBar').classList.add('hidden');
+            renderAll();
+          }
+        });
+        tab.addEventListener('dblclick', () => {
+          openPromptModal('Rename Sheet', 'New sheet name:', sh.name, (newName) => {
+            if (!newName.trim()) return;
+            pushUndo();
+            sh.name = newName.trim();
+            invalidateEval();
+            renderAll();
+            saveState();
+          });
+        });
+        container.appendChild(tab);
+      });
+    }
+
+    function isRowVisible(sheet, r) {
+      if (!filterState.active || r === 0) return true;
+      if (!filterState.query.trim()) return true;
+      const val = String(evalCell(sheet, r, filterState.col)).toLowerCase();
+      return val.includes(filterState.query.toLowerCase());
+    }
+
+    function renderGrid() {
+      const sheet = getSheet();
+      const table = document.getElementById('sheetTable');
+      const ns = normSel(sel);
+      const gridWrap = document.getElementById('gridScroll');
+      gridWrap.classList.toggle('show-gridlines', state.showGridlines);
+
+      let html = '<thead><tr><th class="corner-header" id="cornerSelectAll" title="Select All"></th>';
+      for (let c = 0; c < sheet.cols; c++) {
+        const w = sheet.colWidths[c] || 96;
+        const activeHdr = c >= ns.c1 && c <= ns.c2 ? ' active-hdr' : '';
+        html += `<th class="col-header${activeHdr}" data-col="${c}" style="width:${w}px;min-width:${w}px;">${colToLetter(c)}<div class="col-resizer" data-resize-col="${c}"></div></th>`;
+      }
+      html += '</tr></thead><tbody>';
+
+      let visibleCount = 0;
+      for (let r = 0; r < sheet.rows; r++) {
+        if (!isRowVisible(sheet, r)) continue;
+        visibleCount++;
+        const h = sheet.rowHeights[r] || 24;
+        const activeRowHdr = r >= ns.r1 && r <= ns.r2 ? ' active-hdr' : '';
+        html += `<tr style="height:${h}px;"><th class="row-header${activeRowHdr}" data-row="${r}">${r + 1}<div class="row-resizer" data-resize-row="${r}"></div></th>`;
+
+        for (let c = 0; c < sheet.cols; c++) {
+          const mg = getMergeForCell(sheet, r, c);
+          if (mg && (mg.r1 !== r || mg.c1 !== c)) continue;
+
+          const colspan = mg ? (mg.c2 - mg.c1 + 1) : 1;
+          const rowspan = mg ? (mg.r2 - mg.r1 + 1) : 1;
+
+          const k = cellKey(r, c);
+          const cellObj = sheet.cells[k] || { v: '', s: {} };
+          const st = cellObj.s || {};
+          const rawVal = cellObj.v ?? '';
+          const evalVal = evalCell(sheet, r, c);
+          const display = state.showFormulas && String(rawVal).startsWith('=')
+            ? String(rawVal)
+            : formatValue(evalVal, st);
+
+          const cond = getCondStyle(sheet, r, c, evalVal);
+          const isSel = r >= ns.r1 && r <= ns.r2 && c >= ns.c1 && c <= ns.c2;
+          const isAct = r === activeCell.r && c === activeCell.c;
+          const isCut = clipboard && clipboard.mode === 'cut' && clipboard.sheetId === sheet.id &&
+            r >= clipboard.range.r1 && r <= clipboard.range.r2 && c >= clipboard.range.c1 && c <= clipboard.range.c2;
+
+          let tdCls = 'cell';
+          if (isSel && !isAct) tdCls += ' selected';
+          if (isAct) tdCls += ' active-cell';
+          if (isCut) tdCls += ' cut-highlight';
+          if (sheet.freezeRow && r === 0) tdCls += ' frozen-row';
+          if (sheet.freezeCol && c === 0) tdCls += ' frozen-col';
+
+          let tdStyle = '';
+          const bg = (cond && cond.bg) ? cond.bg : st.bg;
+          if (bg) tdStyle += `background-color:${bg};`;
+          if (st.borderTop) tdStyle += 'border-top:1.5px solid #374151;';
+          if (st.borderBottom) tdStyle += 'border-bottom:1.5px solid #374151;';
+          if (st.borderLeft) tdStyle += 'border-left:1.5px solid #374151;';
+          if (st.borderRight) tdStyle += 'border-right:1.5px solid #374151;';
+
+          let inCls = 'cell-inner';
+          if (st.wrap) inCls += ' wrap-text';
+          if (isErr(evalVal) && !state.showFormulas) inCls += ' cell-error';
+
+          let inStyle = '';
+          if (st.bold) inStyle += 'font-weight:700;';
+          if (st.italic) inStyle += 'font-style:italic;';
+          const dec = [];
+          if (st.underline) dec.push('underline');
+          if (st.strike) dec.push('line-through');
+          if (dec.length) inStyle += `text-decoration:${dec.join(' ')};`;
+          const color = (cond && cond.color) ? cond.color : st.color;
+          if (color) inStyle += `color:${color};`;
+          if (st.font) inStyle += `font-family:${st.font};`;
+          if (st.size) inStyle += `font-size:${st.size}px;`;
+          const align = st.align || (typeof evalVal === 'number' && !state.showFormulas ? 'right' : 'left');
+          const justify = align === 'center' ? 'center' : (align === 'right' ? 'flex-end' : 'flex-start');
+          inStyle += `justify-content:${justify};`;
+
+          const attrs = `${colspan > 1 ? ` colspan="${colspan}"` : ''}${rowspan > 1 ? ` rowspan="${rowspan}"` : ''}`;
+          const fillDot = (r === ns.r2 && c === ns.c2) ? '<div class="fill-handle" id="fillHandle" title="Drag to auto-fill"></div>' : '';
+          const dvArrow = (cellObj.dv && cellObj.dv.length && isAct) ? `<div class="dv-arrow" data-dv-r="${r}" data-dv-c="${c}">▾</div>` : '';
+
+          html += `<td class="${tdCls}" data-r="${r}" data-c="${c}"${attrs} style="${tdStyle}"><div class="${inCls}" style="${inStyle}">${escapeHtml(display)}</div>${dvArrow}${fillDot}</td>`;
+        }
+        html += '</tr>';
+      }
+      html += '</tbody>';
+      table.innerHTML = html;
+
+      if (filterState.active) {
+        document.getElementById('filterStatus').textContent = `Showing ${Math.max(0, visibleCount - 1)} matching rows`;
+      }
+      attachGridHandlers();
+    }
+
+    function attachGridHandlers() {
+      const table = document.getElementById('sheetTable');
+      const sheet = getSheet();
+
+      const corner = document.getElementById('cornerSelectAll');
+      if (corner) {
+        corner.addEventListener('click', () => {
+          commitEdit();
+          sel = { r1: 0, c1: 0, r2: sheet.rows - 1, c2: sheet.cols - 1 };
+          renderGrid(); updateStatusStats(); syncFormulaBar();
+        });
+      }
+
+      table.querySelectorAll('.col-header').forEach(th => {
+        th.addEventListener('click', (e) => {
+          if (e.target.classList.contains('col-resizer')) return;
+          commitEdit();
+          const c = parseInt(th.dataset.col, 10);
+          sel = { r1: 0, c1: c, r2: sheet.rows - 1, c2: c };
+          activeCell = { r: 0, c };
+          renderGrid(); updateStatusStats(); syncFormulaBar(); syncToolbarState();
+        });
+      });
+      table.querySelectorAll('.row-header').forEach(th => {
+        th.addEventListener('click', (e) => {
+          if (e.target.classList.contains('row-resizer')) return;
+          commitEdit();
+          const r = parseInt(th.dataset.row, 10);
+          sel = { r1: r, c1: 0, r2: r, c2: sheet.cols - 1 };
+          activeCell = { r, c: 0 };
+          renderGrid(); updateStatusStats(); syncFormulaBar(); syncToolbarState();
+        });
+      });
+
+      // Column resizing
+      table.querySelectorAll('.col-resizer').forEach(handle => {
+        handle.addEventListener('mousedown', (e) => {
+          e.stopPropagation(); e.preventDefault();
+          const c = parseInt(handle.dataset.resizeCol, 10);
+          const startX = e.clientX;
+          const startW = sheet.colWidths[c] || 96;
+          const onMove = (ev) => {
+            sheet.colWidths[c] = Math.max(40, startW + (ev.clientX - startX) / state.zoom);
+            const th = table.querySelector(`.col-header[data-col="${c}"]`);
+            if (th) { th.style.width = sheet.colWidths[c] + 'px'; th.style.minWidth = sheet.colWidths[c] + 'px'; }
+          };
+          const onUp = () => {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+            saveState();
+          };
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+        });
+      });
+
+      // Row resizing
+      table.querySelectorAll('.row-resizer').forEach(handle => {
+        handle.addEventListener('mousedown', (e) => {
+          e.stopPropagation(); e.preventDefault();
+          const r = parseInt(handle.dataset.resizeRow, 10);
+          const startY = e.clientY;
+          const startH = sheet.rowHeights[r] || 24;
+          const onMove = (ev) => {
+            sheet.rowHeights[r] = Math.max(18, startH + (ev.clientY - startY) / state.zoom);
+            const tr = handle.closest('tr');
+            if (tr) tr.style.height = sheet.rowHeights[r] + 'px';
+          };
+          const onUp = () => {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+            saveState();
+          };
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+        });
+      });
+
+      // Fill handle
+      const fh = document.getElementById('fillHandle');
+      if (fh) {
+        fh.addEventListener('mousedown', (e) => {
+          e.stopPropagation(); e.preventDefault();
+          isFilling = true;
+          fillEnd = null;
+        });
+      }
+
+      // Data Validation arrow
+      table.querySelectorAll('.dv-arrow').forEach(arr => {
+        arr.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          const r = parseInt(arr.dataset.dvR, 10), c = parseInt(arr.dataset.dvC, 10);
+          const rect = arr.getBoundingClientRect();
+          showDvPopup(r, c, rect.left - 80, rect.bottom + 2);
+        });
+      });
+
+      // Cell interactions
+      table.querySelectorAll('td.cell').forEach(td => {
+        td.addEventListener('mousedown', (e) => {
+          if (e.button === 2) return;
+          if (e.target.classList.contains('fill-handle') || e.target.classList.contains('dv-arrow')) return;
+          hideContextMenu(); hideDvPopup();
+          const r = parseInt(td.dataset.r, 10), c = parseInt(td.dataset.c, 10);
+          if (editing && (editing.r !== r || editing.c !== c)) commitEdit();
+          if (e.shiftKey) {
+            sel.r2 = r; sel.c2 = c;
+          } else {
+            activeCell = { r, c };
+            sel = { r1: r, c1: c, r2: r, c2: c };
+            isDraggingSel = true;
+          }
+          renderGrid(); syncFormulaBar(); syncToolbarState(); updateStatusStats();
+        });
+        td.addEventListener('mouseenter', () => {
+          const r = parseInt(td.dataset.r, 10), c = parseInt(td.dataset.c, 10);
+          if (isDraggingSel) {
+            sel.r2 = r; sel.c2 = c;
+            renderGrid(); updateStatusStats(); syncFormulaBar();
+          } else if (isFilling) {
+            fillEnd = { r, c };
+            td.style.outline = '2px dashed #059669';
+          }
+        });
+        td.addEventListener('dblclick', () => {
+          const r = parseInt(td.dataset.r, 10), c = parseInt(td.dataset.c, 10);
+          startEdit(r, c);
+        });
+        let lastTapTime = 0;
+        let longPressTimer = null;
+        let touchStartPos = null;
+        td.addEventListener('touchstart', (e) => {
+          if (e.touches.length !== 1) return;
+          const t = e.touches[0];
+          touchStartPos = { x: t.clientX, y: t.clientY };
+          const r = parseInt(td.dataset.r, 10), c = parseInt(td.dataset.c, 10);
+          clearTimeout(longPressTimer);
+          longPressTimer = setTimeout(() => {
+            const ns = normSel(sel);
+            if (r < ns.r1 || r > ns.r2 || c < ns.c1 || c > ns.c2) {
+              activeCell = { r, c };
+              sel = { r1: r, c1: c, r2: r, c2: c };
+              renderGrid(); syncFormulaBar(); syncToolbarState(); updateStatusStats();
+            }
+            showContextMenu(t.clientX, t.clientY);
+          }, 480);
+        }, { passive: true });
+        td.addEventListener('touchmove', (e) => {
+          if (!touchStartPos || !e.touches.length) return;
+          const t = e.touches[0];
+          if (Math.hypot(t.clientX - touchStartPos.x, t.clientY - touchStartPos.y) > 10) {
+            clearTimeout(longPressTimer);
+          }
+        }, { passive: true });
+        td.addEventListener('touchend', () => {
+          clearTimeout(longPressTimer);
+          const now = Date.now();
+          const r = parseInt(td.dataset.r, 10), c = parseInt(td.dataset.c, 10);
+          if (now - lastTapTime < 320 && activeCell.r === r && activeCell.c === c) {
+            startEdit(r, c);
+            lastTapTime = 0;
+          } else {
+            lastTapTime = now;
+          }
+        }, { passive: true });
+        td.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          const r = parseInt(td.dataset.r, 10), c = parseInt(td.dataset.c, 10);
+          const ns = normSel(sel);
+          if (r < ns.r1 || r > ns.r2 || c < ns.c1 || c > ns.c2) {
+            activeCell = { r, c };
+            sel = { r1: r, c1: c, r2: r, c2: c };
+            renderGrid();
+          }
+          showContextMenu(e.clientX, e.clientY);
+        });
+      });
+    }
+
+    window.addEventListener('mouseup', () => {
+      isDraggingSel = false;
+      if (isFilling && fillEnd) {
+        performAutoFill(normSel(sel), fillEnd);
+      }
+      isFilling = false;
+      fillEnd = null;
+    });
+
+    function performAutoFill(srcRange, target) {
+      const sheet = getSheet();
+      pushUndo();
+      const srcH = srcRange.r2 - srcRange.r1 + 1;
+      const srcW = srcRange.c2 - srcRange.c1 + 1;
+      const fillDown = Math.abs(target.r - srcRange.r2) >= Math.abs(target.c - srcRange.c2);
+
+      if (fillDown && target.r > srcRange.r2) {
+        for (let r = srcRange.r2 + 1; r <= target.r; r++) {
+          for (let c = srcRange.c1; c <= srcRange.c2; c++) {
+            const sr = srcRange.r1 + ((r - srcRange.r2 - 1) % srcH);
+            const srcCell = sheet.cells[cellKey(sr, c)] || { v: '', s: {} };
+            const dest = ensureCell(sheet, r, c);
+            const vStr = String(srcCell.v ?? '');
+            if (vStr.startsWith('=')) {
+              dest.v = shiftFormula(vStr, r - sr, 0);
+            } else {
+              const n = toNumberStrict(vStr);
+              if (n !== null && srcH >= 2) {
+                const prevN = toNumberStrict(String((sheet.cells[cellKey(srcRange.r2 - 1, c)] || {}).v));
+                const lastN = toNumberStrict(String((sheet.cells[cellKey(srcRange.r2, c)] || {}).v));
+                const step = (prevN !== null && lastN !== null) ? (lastN - prevN) : 1;
+                dest.v = String(lastN + step * (r - srcRange.r2));
+              } else {
+                dest.v = vStr;
+              }
+            }
+            dest.s = cloneDeep(srcCell.s || {});
+          }
+        }
+        sel.r2 = target.r;
+      } else if (!fillDown && target.c > srcRange.c2) {
+        for (let c = srcRange.c2 + 1; c <= target.c; c++) {
+          for (let r = srcRange.r1; r <= srcRange.r2; r++) {
+            const sc = srcRange.c1 + ((c - srcRange.c2 - 1) % srcW);
+            const srcCell = sheet.cells[cellKey(r, sc)] || { v: '', s: {} };
+            const dest = ensureCell(sheet, r, c);
+            const vStr = String(srcCell.v ?? '');
+            dest.v = vStr.startsWith('=') ? shiftFormula(vStr, 0, c - sc) : vStr;
+            dest.s = cloneDeep(srcCell.s || {});
+          }
+        }
+        sel.c2 = target.c;
+      }
+      invalidateEval();
+      renderAll();
+      saveState();
+      showToast('Auto-filled selection', 'success');
+    }
+
+    // ==================== INLINE EDITING ====================
+    function startEdit(r, c, initialChar = null) {
+      const sheet = getSheet();
+      const td = document.querySelector(`td.cell[data-r="${r}"][data-c="${c}"]`);
+      if (!td) return;
+      editing = { r, c };
+      document.getElementById('statMode').textContent = 'Editing';
+      const raw = getRawVal(sheet, r, c);
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'cell-editor';
+      inp.value = initialChar !== null ? initialChar : String(raw);
+      td.appendChild(inp);
+      inp.focus();
+      if (initialChar === null) inp.select();
+
+      const formulaInput = document.getElementById('formulaInput');
+      formulaInput.value = inp.value;
+
+      inp.addEventListener('input', () => { formulaInput.value = inp.value; });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          commitEdit(inp.value);
+          moveSelection(e.shiftKey ? -1 : 1, 0);
+        } else if (e.key === 'Tab') {
+          e.preventDefault();
+          commitEdit(inp.value);
+          moveSelection(0, e.shiftKey ? -1 : 1);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          editing = null;
+          document.getElementById('statMode').textContent = 'Ready';
+          renderGrid();
+          syncFormulaBar();
+        }
+      });
+    }
+
+    function commitEdit(forcedVal = null) {
+      if (!editing) return;
+      const { r, c } = editing;
+      const inp = document.querySelector('.cell-editor');
+      const newVal = forcedVal !== null ? forcedVal : (inp ? inp.value : null);
+      editing = null;
+      document.getElementById('statMode').textContent = 'Ready';
+      if (newVal === null) return;
+      const sheet = getSheet();
+      const oldVal = getRawVal(sheet, r, c);
+      if (String(oldVal) !== String(newVal)) {
+        pushUndo();
+        const cell = ensureCell(sheet, r, c);
+        cell.v = newVal;
+        invalidateEval();
+        renderAll();
+        saveState();
+      } else {
+        renderGrid();
+      }
+    }
+
+    function moveSelection(dR, dC) {
+      const sheet = getSheet();
+      activeCell.r = Math.max(0, Math.min(sheet.rows - 1, activeCell.r + dR));
+      activeCell.c = Math.max(0, Math.min(sheet.cols - 1, activeCell.c + dC));
+      sel = { r1: activeCell.r, c1: activeCell.c, r2: activeCell.r, c2: activeCell.c };
+      renderGrid(); syncFormulaBar(); syncToolbarState(); updateStatusStats();
+      const td = document.querySelector(`td.cell[data-r="${activeCell.r}"][data-c="${activeCell.c}"]`);
+      if (td) td.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+
+    // ==================== FORMULA BAR & TOOLBAR SYNC ====================
+    function syncFormulaBar() {
+      const sheet = getSheet();
+      const ns = normSel(sel);
+      const addr = (ns.r1 === ns.r2 && ns.c1 === ns.c2)
+        ? cellKey(ns.r1, ns.c1)
+        : `${cellKey(ns.r1, ns.c1)}:${cellKey(ns.r2, ns.c2)}`;
+      document.getElementById('nameBox').value = addr;
+      document.getElementById('formulaInput').value = String(getRawVal(sheet, activeCell.r, activeCell.c));
+    }
+
+    function syncToolbarState() {
+      const sheet = getSheet();
+      const cell = sheet.cells[cellKey(activeCell.r, activeCell.c)] || { s: {} };
+      const st = cell.s || {};
+      document.getElementById('btnBold').classList.toggle('active', Boolean(st.bold));
+      document.getElementById('btnItalic').classList.toggle('active', Boolean(st.italic));
+      document.getElementById('btnUnderline').classList.toggle('active', Boolean(st.underline));
+      document.getElementById('btnStrike').classList.toggle('active', Boolean(st.strike));
+      document.getElementById('btnWrap').classList.toggle('active', Boolean(st.wrap));
+      document.getElementById('fmtNumber').value = st.fmt || 'general';
+      document.getElementById('btnFreezeRow').classList.toggle('active', Boolean(sheet.freezeRow));
+      document.getElementById('btnFreezeCol').classList.toggle('active', Boolean(sheet.freezeCol));
+      document.getElementById('btnShowFormulas').classList.toggle('active', Boolean(state.showFormulas));
+      document.getElementById('btnGridlines').classList.toggle('active', Boolean(state.showGridlines));
+      document.getElementById('btnFormulaBar').classList.toggle('active', Boolean(state.showFormulaBar));
+    }
+
+    function updateStatusStats() {
+      const sheet = getSheet();
+      const ns = normSel(sel);
+      let count = 0, numCount = 0, sum = 0, min = Infinity, max = -Infinity;
+      const maxScan = 5000;
+      let scanned = 0;
+      for (let r = ns.r1; r <= ns.r2 && scanned < maxScan; r++) {
+        for (let c = ns.c1; c <= ns.c2 && scanned < maxScan; c++) {
+          scanned++;
+          const v = evalCell(sheet, r, c);
+          if (v !== '' && v !== null && v !== undefined) {
+            count++;
+            if (typeof v === 'number' && isFinite(v)) {
+              numCount++;
+              sum += v;
+              if (v < min) min = v;
+              if (v > max) max = v;
+            }
+          }
+        }
+      }
+      const el = document.getElementById('statDetails');
+      if (numCount >= 1) {
+        const avg = sum / numCount;
+        el.innerHTML = `<span>Count: <b>${count}</b></span> <span class="ml-2">Avg: <b>${avg.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</b></span> <span class="ml-2">Min: <b>${min.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</b></span> <span class="ml-2">Max: <b>${max.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</b></span> <span class="ml-2">Sum: <b>${sum.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</b></span>`;
+      } else if (count > 0) {
+        el.innerHTML = `<span>Count: <b>${count}</b></span>`;
+      } else {
+        el.textContent = '';
+      }
+    }
+
+    function applyStyleToSelection(updater) {
+      const sheet = getSheet();
+      const ns = normSel(sel);
+      pushUndo();
+      for (let r = ns.r1; r <= ns.r2; r++) {
+        for (let c = ns.c1; c <= ns.c2; c++) {
+          const cell = ensureCell(sheet, r, c);
+          updater(cell.s, r, c, ns);
+        }
+      }
+      renderGrid();
+      syncToolbarState();
+      saveState();
+    }
+
+    // ==================== CLIPBOARD ====================
+    function doCopy(mode = 'copy') {
+      const sheet = getSheet();
+      const ns = normSel(sel);
+      const data = [];
+      const tsvRows = [];
+      for (let r = ns.r1; r <= ns.r2; r++) {
+        const row = [];
+        const tsvCols = [];
+        for (let c = ns.c1; c <= ns.c2; c++) {
+          const cell = sheet.cells[cellKey(r, c)] || { v: '', s: {} };
+          row.push(cloneDeep(cell));
+          tsvCols.push(String(evalCell(sheet, r, c) ?? ''));
+        }
+        data.push(row);
+        tsvRows.push(tsvCols.join('\t'));
+      }
+      clipboard = { mode, sheetId: sheet.id, range: ns, data };
+      // System clipboard fallback
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(tsvRows.join('\n')).catch(() => {});
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = tsvRows.join('\n');
+          document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); ta.remove();
+        }
+      } catch (e) {}
+      renderGrid();
+      showToast(mode === 'cut' ? 'Cut to clipboard' : 'Copied selection', 'info');
+    }
+
+    function doPaste() {
+      if (!clipboard) { showToast('Nothing to paste', 'info'); return; }
+      const sheet = getSheet();
+      pushUndo();
+      const dR = activeCell.r - clipboard.range.r1;
+      const dC = activeCell.c - clipboard.range.c1;
+      clipboard.data.forEach((row, ri) => {
+        row.forEach((cellData, ci) => {
+          const tr = activeCell.r + ri, tc = activeCell.c + ci;
+          if (tr >= sheet.rows || tc >= sheet.cols) return;
+          const dest = ensureCell(sheet, tr, tc);
+          const vStr = String(cellData.v ?? '');
+          dest.v = (clipboard.mode === 'copy' && vStr.startsWith('=')) ? shiftFormula(vStr, dR, dC) : vStr;
+          dest.s = cloneDeep(cellData.s || {});
+          if (cellData.dv) dest.dv = cloneDeep(cellData.dv);
+        });
+      });
+      if (clipboard.mode === 'cut') {
+        const srcSheet = getSheet(clipboard.sheetId);
+        for (let r = clipboard.range.r1; r <= clipboard.range.r2; r++) {
+          for (let c = clipboard.range.c1; c <= clipboard.range.c2; c++) {
+            const k = cellKey(r, c);
+            if (srcSheet.id !== sheet.id || r < activeCell.r || r >= activeCell.r + clipboard.data.length || c < activeCell.c || c >= activeCell.c + clipboard.data[0].length) {
+              delete srcSheet.cells[k];
+            }
+          }
+        }
+        clipboard = null;
+      }
+      invalidateEval();
+      renderAll();
+      saveState();
+    }
+
+    // ==================== ROW / COL OPS ====================
+    function shiftCellsForRow(sheet, atRow, delta) {
+      const next = {};
+      Object.entries(sheet.cells).forEach(([k, cell]) => {
+        const p = parseCellRef(k);
+        if (!p) return;
+        if (delta < 0 && p.row === atRow) return;
+        const nr = p.row >= atRow ? p.row + delta : p.row;
+        if (nr >= 0) next[cellKey(nr, p.col)] = cell;
+      });
+      sheet.cells = next;
+      sheet.rows = Math.max(10, sheet.rows + delta);
+    }
+    function shiftCellsForCol(sheet, atCol, delta) {
+      const next = {};
+      Object.entries(sheet.cells).forEach(([k, cell]) => {
+        const p = parseCellRef(k);
+        if (!p) return;
+        if (delta < 0 && p.col === atCol) return;
+        const nc = p.col >= atCol ? p.col + delta : p.col;
+        if (nc >= 0) next[cellKey(p.row, nc)] = cell;
+      });
+      sheet.cells = next;
+      sheet.cols = Math.max(5, sheet.cols + delta);
+    }
+
+    function sortByActiveCol(asc = true) {
+      const sheet = getSheet();
+      const ns = normSel(sel);
+      const sortCol = activeCell.c;
+      const startRow = (ns.r2 > ns.r1) ? ns.r1 : 1; // keep header row 0 by default
+      let endRow = (ns.r2 > ns.r1) ? ns.r2 : 0;
+      if (ns.r1 === ns.r2) {
+        for (let r = 1; r < sheet.rows; r++) {
+          for (let c = 0; c < sheet.cols; c++) {
+            if (getRawVal(sheet, r, c) !== '') endRow = Math.max(endRow, r);
+          }
+        }
+      }
+      if (endRow < startRow) return;
+      pushUndo();
+      const c1 = ns.c2 > ns.c1 ? ns.c1 : 0;
+      const c2 = ns.c2 > ns.c1 ? ns.c2 : sheet.cols - 1;
+      const rows = [];
+      for (let r = startRow; r <= endRow; r++) {
+        const rowCells = [];
+        for (let c = c1; c <= c2; c++) rowCells.push(cloneDeep(sheet.cells[cellKey(r, c)] || { v: '', s: {} }));
+        rows.push({ sortVal: evalCell(sheet, r, sortCol), cells: rowCells });
+      }
+      rows.sort((a, b) => {
+        const av = a.sortVal, bv = b.sortVal;
+        if (typeof av === 'number' && typeof bv === 'number') return asc ? av - bv : bv - av;
+        return asc ? String(av).localeCompare(String(bv)) : String(bv).localeCompare(String(av));
+      });
+      rows.forEach((rowObj, i) => {
+        const r = startRow + i;
+        rowObj.cells.forEach((cell, j) => { sheet.cells[cellKey(r, c1 + j)] = cell; });
+      });
+      invalidateEval();
+      renderAll();
+      saveState();
+      showToast(`Sorted column ${colToLetter(sortCol)} ${asc ? 'A→Z' : 'Z→A'}`, 'success');
+    }
+
+    function removeDuplicates() {
+      const sheet = getSheet();
+      const seen = new Set();
+      let maxR = 0, maxC = 0;
+      Object.keys(sheet.cells).forEach(k => {
+        if (sheet.cells[k].v !== '') {
+          const p = parseCellRef(k);
+          if (p) { maxR = Math.max(maxR, p.row); maxC = Math.max(maxC, p.col); }
+        }
+      });
+      pushUndo();
+      let removed = 0;
+      const keepRows = [];
+      for (let r = 0; r <= maxR; r++) {
+        const sig = [];
+        for (let c = 0; c <= maxC; c++) sig.push(String(getRawVal(sheet, r, c)));
+        const key = sig.join('||');
+        if (r > 0 && seen.has(key) && sig.some(Boolean)) { removed++; continue; }
+        seen.add(key);
+        keepRows.push(sig.map((_, c) => cloneDeep(sheet.cells[cellKey(r, c)] || { v: '', s: {} })));
+      }
+      if (removed === 0) { showToast('No duplicate rows found', 'info'); return; }
+      for (let r = 0; r <= maxR; r++) {
+        for (let c = 0; c <= maxC; c++) delete sheet.cells[cellKey(r, c)];
+      }
+      keepRows.forEach((row, r) => row.forEach((cell, c) => {
+        if (cell.v !== '') sheet.cells[cellKey(r, c)] = cell;
+      }));
+      invalidateEval();
+      renderAll();
+      saveState();
+      showToast(`Removed ${removed} duplicate row(s)`, 'success');
+    }
+
+    // ==================== QUICK AUTOSUM ====================
+    function insertQuickFn(fnName) {
+      const sheet = getSheet();
+      const ns = normSel(sel);
+      if (ns.r1 !== ns.r2 || ns.c1 !== ns.c2) {
+        // Put formula below range (or right of single row)
+        const targetR = ns.r2 > ns.r1 ? Math.min(sheet.rows - 1, ns.r2 + 1) : ns.r1;
+        const targetC = ns.r2 > ns.r1 ? ns.c1 : Math.min(sheet.cols - 1, ns.c2 + 1);
+        pushUndo();
+        const cell = ensureCell(sheet, targetR, targetC);
+        cell.v = `=${fnName}(${cellKey(ns.r1, ns.c1)}:${cellKey(ns.r2, ns.c2)})`;
+        activeCell = { r: targetR, c: targetC };
+        sel = { r1: targetR, c1: targetC, r2: targetR, c2: targetC };
+        invalidateEval(); renderAll(); saveState();
+      } else {
+        const templates = {
+          IF: '=IF(A1>0,"Yes","No")',
+          VLOOKUP: '=VLOOKUP(A1,B1:C10,2,FALSE)',
+          SUMIF: '=SUMIF(A1:A10,"Criteria",B1:B10)',
+          COUNTIF: '=COUNTIF(A1:A10,"Criteria")',
+          CONCAT: '=CONCAT(A1," ",B1)',
+          PMT: '=PMT(0.08/12,60,500000)'
+        };
+        const f = templates[fnName] || `=${fnName}()`;
+        startEdit(activeCell.r, activeCell.c, f);
+      }
+    }
+
+    // ==================== MODALS ====================
+    function openModal(html) {
+      const bd = document.getElementById('modalBackdrop');
+      const mc = document.getElementById('modalContent');
+      mc.innerHTML = html;
+      bd.classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+    }
+    document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modalBackdrop') closeModal();
+    });
+
+    function openPromptModal(title, label, defaultVal, onOk) {
+      openModal(`
+        <div class="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+          <h3 class="font-semibold text-sm text-gray-800">${escapeHtml(title)}</h3>
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-4 flex flex-col gap-2">
+          <label class="text-xs font-medium text-gray-600">${escapeHtml(label)}</label>
+          <input id="pmInput" type="text" value="${escapeHtml(defaultVal)}" class="h-9 px-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-emerald-600" />
+        </div>
+        <div class="px-4 py-3 border-t border-gray-200 flex justify-end gap-2 bg-gray-50">
+          <button id="pmCancel" class="px-3 py-1.5 text-xs rounded-lg border border-gray-300 bg-white hover:bg-gray-100">Cancel</button>
+          <button id="pmOk" class="px-3 py-1.5 text-xs rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 font-medium">Save</button>
+        </div>
+      `);
+      const inp = document.getElementById('pmInput'); inp.focus(); inp.select();
+      document.getElementById('pmCancel').onclick = closeModal;
+      const submit = () => { const v = inp.value; closeModal(); onOk(v); };
+      document.getElementById('pmOk').onclick = submit;
+      inp.onkeydown = (e) => { if (e.key === 'Enter') submit(); };
+    }
+
+    const FUNCTION_CATALOG = [
+      { n: 'SUM', c: 'Math', s: '=SUM(A1:A10)', d: 'Adds all numbers in a range.' },
+      { n: 'SUMIF', c: 'Math', s: '=SUMIF(A1:A10,"North",B1:B10)', d: 'Sums cells matching a condition.' },
+      { n: 'PRODUCT', c: 'Math', s: '=PRODUCT(A1:A5)', d: 'Multiplies all numbers.' },
+      { n: 'ROUND', c: 'Math', s: '=ROUND(A1,2)', d: 'Rounds a number to given decimals.' },
+      { n: 'ABS', c: 'Math', s: '=ABS(A1)', d: 'Absolute value of a number.' },
+      { n: 'SQRT', c: 'Math', s: '=SQRT(A1)', d: 'Square root.' },
+      { n: 'POWER', c: 'Math', s: '=POWER(A1,2)', d: 'Raises number to a power.' },
+      { n: 'MOD', c: 'Math', s: '=MOD(A1,B1)', d: 'Remainder after division.' },
+      { n: 'RANDBETWEEN', c: 'Math', s: '=RANDBETWEEN(1,100)', d: 'Random integer between min & max.' },
+      { n: 'AVERAGE', c: 'Stats', s: '=AVERAGE(A1:A10)', d: 'Arithmetic mean of numbers.' },
+      { n: 'AVERAGEIF', c: 'Stats', s: '=AVERAGEIF(A1:A10,">10",B1:B10)', d: 'Average of cells meeting criteria.' },
+      { n: 'COUNT', c: 'Stats', s: '=COUNT(A1:A10)', d: 'Counts numeric cells.' },
+      { n: 'COUNTA', c: 'Stats', s: '=COUNTA(A1:A10)', d: 'Counts non-empty cells.' },
+      { n: 'COUNTIF', c: 'Stats', s: '=COUNTIF(A1:A10,"Yes")', d: 'Counts cells matching criteria.' },
+      { n: 'MIN', c: 'Stats', s: '=MIN(A1:A10)', d: 'Smallest number.' },
+      { n: 'MAX', c: 'Stats', s: '=MAX(A1:A10)', d: 'Largest number.' },
+      { n: 'MEDIAN', c: 'Stats', s: '=MEDIAN(A1:A10)', d: 'Middle value of numbers.' },
+      { n: 'STDEV', c: 'Stats', s: '=STDEV(A1:A10)', d: 'Sample standard deviation.' },
+      { n: 'IF', c: 'Logical', s: '=IF(A1>=50,"Pass","Fail")', d: 'Conditional check.' },
+      { n: 'IFS', c: 'Logical', s: '=IFS(A1>=90,"A",A1>=75,"B",TRUE,"C")', d: 'Multiple conditions.' },
+      { n: 'IFERROR', c: 'Logical', s: '=IFERROR(A1/B1,0)', d: 'Fallback value on error.' },
+      { n: 'AND', c: 'Logical', s: '=AND(A1>0,B1>0)', d: 'TRUE if all args are true.' },
+      { n: 'OR', c: 'Logical', s: '=OR(A1>0,B1>0)', d: 'TRUE if any arg is true.' },
+      { n: 'VLOOKUP', c: 'Lookup', s: '=VLOOKUP(A1,C1:E10,2,FALSE)', d: 'Vertical lookup in a table.' },
+      { n: 'HLOOKUP', c: 'Lookup', s: '=HLOOKUP(A1,B1:F4,2,FALSE)', d: 'Horizontal lookup.' },
+      { n: 'XLOOKUP', c: 'Lookup', s: '=XLOOKUP(A1,B1:B10,C1:C10,"Not found")', d: 'Modern exact lookup.' },
+      { n: 'INDEX', c: 'Lookup', s: '=INDEX(A1:C10,2,3)', d: 'Returns value at row & column.' },
+      { n: 'MATCH', c: 'Lookup', s: '=MATCH("Target",A1:A10,0)', d: 'Returns position of match.' },
+      { n: 'CONCAT', c: 'Text', s: '=CONCAT(A1," ",B1)', d: 'Joins text strings.' },
+      { n: 'UPPER', c: 'Text', s: '=UPPER(A1)', d: 'Converts to uppercase.' },
+      { n: 'LOWER', c: 'Text', s: '=LOWER(A1)', d: 'Converts to lowercase.' },
+      { n: 'PROPER', c: 'Text', s: '=PROPER(A1)', d: 'Capitalizes each word.' },
+      { n: 'TRIM', c: 'Text', s: '=TRIM(A1)', d: 'Removes extra spaces.' },
+      { n: 'LEN', c: 'Text', s: '=LEN(A1)', d: 'Character count.' },
+      { n: 'LEFT', c: 'Text', s: '=LEFT(A1,3)', d: 'First N characters.' },
+      { n: 'RIGHT', c: 'Text', s: '=RIGHT(A1,3)', d: 'Last N characters.' },
+      { n: 'MID', c: 'Text', s: '=MID(A1,2,4)', d: 'Substring from text.' },
+      { n: 'SUBSTITUTE', c: 'Text', s: '=SUBSTITUTE(A1,"old","new")', d: 'Replaces text occurrences.' },
+      { n: 'TODAY', c: 'Date', s: '=TODAY()', d: 'Current date.' },
+      { n: 'NOW', c: 'Date', s: '=NOW()', d: 'Current date & time.' },
+      { n: 'PMT', c: 'Finance', s: '=PMT(0.09/12,120,1000000)', d: 'Loan EMI / payment per period.' },
+      { n: 'FV', c: 'Finance', s: '=FV(0.12/12,120,-5000,0)', d: 'Future value of investment.' },
+      { n: 'PV', c: 'Finance', s: '=PV(0.08/12,60,-10000,0)', d: 'Present value.' }
+    ];
+
+    function openFuncModal() {
+      openModal(`
+        <div class="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+          <h3 class="font-semibold text-sm text-gray-800 flex items-center gap-1.5"><span class="font-serif italic text-emerald-700 font-bold">fx</span> Insert Function</h3>
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-3 border-b border-gray-100">
+          <input id="fnSearch" type="text" placeholder="Search functions (e.g. SUM, VLOOKUP, PMT, IF)..." class="w-full h-9 px-3 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-emerald-600" />
+        </div>
+        <div id="fnList" class="overflow-y-auto max-h-80 divide-y divide-gray-100"></div>
+      `);
+      const renderList = (q = '') => {
+        const list = document.getElementById('fnList');
+        const filtered = FUNCTION_CATALOG.filter(f =>
+          f.n.toLowerCase().includes(q.toLowerCase()) ||
+          f.c.toLowerCase().includes(q.toLowerCase()) ||
+          f.d.toLowerCase().includes(q.toLowerCase())
+        );
+        list.innerHTML = filtered.map(f => `
+          <button class="w-full text-left px-4 py-2.5 hover:bg-emerald-50 flex items-start justify-between gap-2 transition" data-ins-fn="${escapeHtml(f.s)}">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-xs text-emerald-800">${f.n}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">${f.c}</span>
+              </div>
+              <div class="text-[11px] text-gray-600 mt-0.5">${f.d}</div>
+            </div>
+            <code class="text-[10px] text-gray-500 bg-gray-50 px-1.5 py-0.5 rounded shrink-0">${escapeHtml(f.s)}</code>
+          </button>
+        `).join('');
+        list.querySelectorAll('[data-ins-fn]').forEach(btn => {
+          btn.onclick = () => {
+            const formula = btn.dataset.insFn;
+            closeModal();
+            startEdit(activeCell.r, activeCell.c, formula);
+          };
+        });
+      };
+      renderList();
+      document.getElementById('fnSearch').oninput = (e) => renderList(e.target.value);
+      document.getElementById('fnSearch').focus();
+    }
+
+    function openFindModal() {
+      openModal(`
+        <div class="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+          <h3 class="font-semibold text-sm text-gray-800">Find & Replace</h3>
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-4 flex flex-col gap-3 text-xs">
+          <div>
+            <label class="font-medium text-gray-600 block mb-1">Find</label>
+            <input id="frFind" type="text" class="w-full h-8 px-2.5 border border-gray-300 rounded focus:outline-none focus:border-emerald-600" />
+          </div>
+          <div>
+            <label class="font-medium text-gray-600 block mb-1">Replace with</label>
+            <input id="frRep" type="text" class="w-full h-8 px-2.5 border border-gray-300 rounded focus:outline-none focus:border-emerald-600" />
+          </div>
+          <label class="flex items-center gap-2 text-gray-600">
+            <input id="frCase" type="checkbox" class="rounded text-emerald-600" /> Match case
+          </label>
+        </div>
+        <div class="px-4 py-3 border-t border-gray-200 flex justify-between items-center bg-gray-50">
+          <span id="frResult" class="text-[11px] text-gray-500"></span>
+          <div class="flex gap-2">
+            <button id="frBtnFind" class="px-3 py-1.5 text-xs rounded border border-gray-300 bg-white hover:bg-gray-100">Find Next</button>
+            <button id="frBtnAll" class="px-3 py-1.5 text-xs rounded bg-emerald-600 text-white hover:bg-emerald-700 font-medium">Replace All</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('frFind').focus();
+      document.getElementById('frBtnFind').onclick = () => {
+        const q = document.getElementById('frFind').value;
+        const mc = document.getElementById('frCase').checked;
+        if (!q) return;
+        const sheet = getSheet();
+        const needle = mc ? q : q.toLowerCase();
+        for (let r = activeCell.r; r < sheet.rows; r++) {
+          for (let c = (r === activeCell.r ? activeCell.c + 1 : 0); c < sheet.cols; c++) {
+            const hay = mc ? String(getRawVal(sheet, r, c)) : String(getRawVal(sheet, r, c)).toLowerCase();
+            if (hay.includes(needle)) {
+              activeCell = { r, c }; sel = { r1: r, c1: c, r2: r, c2: c };
+              renderGrid(); syncFormulaBar();
+              document.getElementById('frResult').textContent = `Found at ${cellKey(r, c)}`;
+              return;
+            }
+          }
+        }
+        document.getElementById('frResult').textContent = 'No more matches found';
+      };
+      document.getElementById('frBtnAll').onclick = () => {
+        const q = document.getElementById('frFind').value;
+        const rep = document.getElementById('frRep').value;
+        const mc = document.getElementById('frCase').checked;
+        if (!q) return;
+        const sheet = getSheet();
+        pushUndo();
+        let count = 0;
+        const flags = mc ? 'g' : 'gi';
+        const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags);
+        Object.values(sheet.cells).forEach(cell => {
+          const s = String(cell.v ?? '');
+          if (re.test(s)) {
+            cell.v = s.replace(re, rep);
+            count++;
+          }
+        });
+        invalidateEval(); renderAll(); saveState();
+        document.getElementById('frResult').textContent = `Replaced ${count} cell(s)`;
+        showToast(`Replaced ${count} match(es)`, 'success');
+      };
+    }
+
+    function openCondFormatModal() {
+      const sheet = getSheet();
+      const ns = normSel(sel);
+      const rngStr = `${cellKey(ns.r1, ns.c1)}:${cellKey(ns.r2, ns.c2)}`;
+      openModal(`
+        <div class="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+          <h3 class="font-semibold text-sm text-gray-800">Conditional Formatting</h3>
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-4 flex flex-col gap-3 text-xs">
+          <div>
+            <label class="font-medium text-gray-600 block mb-1">Apply to range</label>
+            <input id="cfRange" type="text" value="${rngStr}" class="w-full h-8 px-2 border border-gray-300 rounded uppercase" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-medium text-gray-600 block mb-1">Rule</label>
+              <select id="cfOp" class="w-full h-8 px-2 border border-gray-300 rounded bg-white">
+                <option value="gt">Greater than</option>
+                <option value="lt">Less than</option>
+                <option value="eq">Equal to</option>
+                <option value="contains">Text contains</option>
+                <option value="between">Between</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-medium text-gray-600 block mb-1">Value</label>
+              <input id="cfVal" type="text" placeholder="e.g. 100" class="w-full h-8 px-2 border border-gray-300 rounded" />
+            </div>
+          </div>
+          <div id="cfVal2Wrap" class="hidden">
+            <label class="font-medium text-gray-600 block mb-1">And (max value)</label>
+            <input id="cfVal2" type="text" class="w-full h-8 px-2 border border-gray-300 rounded" />
+          </div>
+          <div>
+            <label class="font-medium text-gray-600 block mb-1">Highlight style</label>
+            <select id="cfPreset" class="w-full h-8 px-2 border border-gray-300 rounded bg-white">
+              <option value="#d1fae5|#065f46">Green Fill / Dark Green Text</option>
+              <option value="#fee2e2|#991b1b">Red Fill / Dark Red Text</option>
+              <option value="#fef3c7|#92400e">Amber Fill / Dark Amber Text</option>
+              <option value="#dbeafe|#1e40af">Blue Fill / Dark Blue Text</option>
+            </select>
+          </div>
+          <div class="border-t border-gray-100 pt-2">
+            <div class="font-medium text-gray-500 mb-1">Active rules (${sheet.condRules.length})</div>
+            <div class="flex flex-col gap-1 max-h-24 overflow-y-auto">
+              ${sheet.condRules.map((r, i) => `
+                <div class="flex items-center justify-between bg-gray-50 px-2 py-1 rounded">
+                  <span><b>${r.range}</b>: ${r.op} "${escapeHtml(r.val)}"</span>
+                  <button data-del-cf="${i}" class="text-red-500 hover:underline">Remove</button>
+                </div>
+              `).join('') || '<span class="text-gray-400">No rules yet</span>'}
+            </div>
+          </div>
+        </div>
+        <div class="px-4 py-3 border-t border-gray-200 flex justify-end gap-2 bg-gray-50">
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="px-3 py-1.5 text-xs rounded border border-gray-300 bg-white">Cancel</button>
+          <button id="cfSave" class="px-3 py-1.5 text-xs rounded bg-emerald-600 text-white font-medium hover:bg-emerald-700">Add Rule</button>
+        </div>
+      `);
+      document.getElementById('cfOp').onchange = (e) => {
+        document.getElementById('cfVal2Wrap').classList.toggle('hidden', e.target.value !== 'between');
+      };
+      document.querySelectorAll('[data-del-cf]').forEach(btn => {
+        btn.onclick = () => {
+          pushUndo();
+          sheet.condRules.splice(parseInt(btn.dataset.delCf, 10), 1);
+          renderGrid(); saveState(); openCondFormatModal();
+        };
+      });
+      document.getElementById('cfSave').onclick = () => {
+        const [bg, color] = document.getElementById('cfPreset').value.split('|');
+        const val = document.getElementById('cfVal').value;
+        if (!val) { showToast('Enter a rule value', 'error'); return; }
+        pushUndo();
+        sheet.condRules.push({
+          range: document.getElementById('cfRange').value.toUpperCase(),
+          op: document.getElementById('cfOp').value,
+          val,
+          val2: document.getElementById('cfVal2').value,
+          bg, color
+        });
+        closeModal(); renderGrid(); saveState(); showToast('Conditional rule added', 'success');
+      };
+    }
+
+    function openValidationModal() {
+      const sheet = getSheet();
+      const ns = normSel(sel);
+      const existing = (sheet.cells[cellKey(ns.r1, ns.c1)] || {}).dv || [];
+      openModal(`
+        <div class="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+          <h3 class="font-semibold text-sm text-gray-800">Data Validation (Dropdown List)</h3>
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-4 flex flex-col gap-2 text-xs">
+          <p class="text-gray-600">Add comma-separated dropdown options for <b>${cellKey(ns.r1, ns.c1)}:${cellKey(ns.r2, ns.c2)}</b>:</p>
+          <input id="dvItems" type="text" value="${escapeHtml(existing.join(', '))}" placeholder="e.g. Pending, In Progress, Completed" class="w-full h-9 px-3 border border-gray-300 rounded focus:outline-none focus:border-emerald-600" />
+        </div>
+        <div class="px-4 py-3 border-t border-gray-200 flex justify-between bg-gray-50">
+          <button id="dvClear" class="px-3 py-1.5 text-xs rounded text-red-600 hover:bg-red-50">Clear Validation</button>
+          <div class="flex gap-2">
+            <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="px-3 py-1.5 text-xs rounded border border-gray-300 bg-white">Cancel</button>
+            <button id="dvSave" class="px-3 py-1.5 text-xs rounded bg-emerald-600 text-white font-medium hover:bg-emerald-700">Apply</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('dvClear').onclick = () => {
+        pushUndo();
+        for (let r = ns.r1; r <= ns.r2; r++) for (let c = ns.c1; c <= ns.c2; c++) {
+          if (sheet.cells[cellKey(r, c)]) delete sheet.cells[cellKey(r, c)].dv;
+        }
+        closeModal(); renderGrid(); saveState(); showToast('Validation cleared', 'info');
+      };
+      document.getElementById('dvSave').onclick = () => {
+        const opts = document.getElementById('dvItems').value.split(',').map(s => s.trim()).filter(Boolean);
+        if (!opts.length) return;
+        pushUndo();
+        for (let r = ns.r1; r <= ns.r2; r++) for (let c = ns.c1; c <= ns.c2; c++) {
+          ensureCell(sheet, r, c).dv = opts;
+        }
+        closeModal(); renderGrid(); saveState(); showToast('Dropdown validation applied', 'success');
+      };
+    }
+
+    function openTextToColModal() {
+      openModal(`
+        <div class="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+          <h3 class="font-semibold text-sm text-gray-800">Text to Columns</h3>
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-4 flex flex-col gap-2 text-xs">
+          <p class="text-gray-600">Splits selected cells across adjacent columns using the chosen delimiter.</p>
+          <select id="ttcDelim" class="h-9 px-2 border border-gray-300 rounded bg-white">
+            <option value=",">Comma (,)</option>
+            <option value=";">Semicolon (;)</option>
+            <option value=" ">Space</option>
+            <option value="|">Pipe (|)</option>
+            <option value="-">Hyphen (-)</option>
+          </select>
+        </div>
+        <div class="px-4 py-3 border-t border-gray-200 flex justify-end gap-2 bg-gray-50">
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="px-3 py-1.5 text-xs rounded border border-gray-300 bg-white">Cancel</button>
+          <button id="ttcGo" class="px-3 py-1.5 text-xs rounded bg-emerald-600 text-white font-medium hover:bg-emerald-700">Split</button>
+        </div>
+      `);
+      document.getElementById('ttcGo').onclick = () => {
+        const delim = document.getElementById('ttcDelim').value;
+        const sheet = getSheet();
+        const ns = normSel(sel);
+        pushUndo();
+        for (let r = ns.r1; r <= ns.r2; r++) {
+          const val = String(getRawVal(sheet, r, ns.c1));
+          if (!val) continue;
+          const parts = val.split(delim);
+          parts.forEach((p, idx) => {
+            if (ns.c1 + idx < sheet.cols) ensureCell(sheet, r, ns.c1 + idx).v = p.trim();
+          });
+        }
+        closeModal(); invalidateEval(); renderAll(); saveState(); showToast('Split text into columns', 'success');
+      };
+    }
+
+    // ==================== CHARTING ====================
+    function openChartModal() {
+      const sheet = getSheet();
+      const cfg = state.chartConfig || { type: 'bar', labelCol: 1, valCol: 5, title: 'Chart Overview', sheetId: sheet.id };
+      const colOptions = (selected) => Array.from({ length: Math.min(12, sheet.cols) }, (_, c) => {
+        const hdr = String(getRawVal(sheet, 0, c) || `Column ${colToLetter(c)}`);
+        return `<option value="${c}" ${c === selected ? 'selected' : ''}>${colToLetter(c)}: ${escapeHtml(hdr)}</option>`;
+      }).join('');
+      openModal(`
+        <div class="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+          <h3 class="font-semibold text-sm text-gray-800">Configure Live Chart</h3>
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-4 flex flex-col gap-3 text-xs">
+          <div>
+            <label class="font-medium text-gray-600 block mb-1">Chart Title</label>
+            <input id="chTitle" type="text" value="${escapeHtml(cfg.title || 'Data Chart')}" class="w-full h-8 px-2 border border-gray-300 rounded" />
+          </div>
+          <div>
+            <label class="font-medium text-gray-600 block mb-1">Chart Type</label>
+            <select id="chType" class="w-full h-8 px-2 border border-gray-300 rounded bg-white">
+              <option value="bar" ${cfg.type === 'bar' ? 'selected' : ''}>Bar / Column Chart</option>
+              <option value="line" ${cfg.type === 'line' ? 'selected' : ''}>Line Chart</option>
+              <option value="pie" ${cfg.type === 'pie' ? 'selected' : ''}>Pie Chart</option>
+              <option value="doughnut" ${cfg.type === 'doughnut' ? 'selected' : ''}>Doughnut Chart</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-medium text-gray-600 block mb-1">Labels Column (X-axis)</label>
+              <select id="chLabel" class="w-full h-8 px-2 border border-gray-300 rounded bg-white">${colOptions(cfg.labelCol ?? 0)}</select>
+            </div>
+            <div>
+              <label class="font-medium text-gray-600 block mb-1">Values Column (Y-axis)</label>
+              <select id="chVal" class="w-full h-8 px-2 border border-gray-300 rounded bg-white">${colOptions(cfg.valCol ?? 1)}</select>
+            </div>
+          </div>
+        </div>
+        <div class="px-4 py-3 border-t border-gray-200 flex justify-end gap-2 bg-gray-50">
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="px-3 py-1.5 text-xs rounded border border-gray-300 bg-white">Cancel</button>
+          <button id="chRender" class="px-3 py-1.5 text-xs rounded bg-emerald-600 text-white font-medium hover:bg-emerald-700">Show Chart</button>
+        </div>
+      `);
+      document.getElementById('chRender').onclick = () => {
+        state.chartConfig = {
+          sheetId: sheet.id,
+          type: document.getElementById('chType').value,
+          title: document.getElementById('chTitle').value,
+          labelCol: parseInt(document.getElementById('chLabel').value, 10),
+          valCol: parseInt(document.getElementById('chVal').value, 10)
+        };
+        closeModal();
+        document.getElementById('chartPanel').classList.remove('hidden');
+        renderLiveChart();
+        saveState();
+      };
+    }
+
+    function renderLiveChart() {
+      if (!state.chartConfig) return;
+      const cfg = state.chartConfig;
+      const sheet = getSheet(cfg.sheetId) || getSheet();
+      const labels = [], values = [];
+      for (let r = 1; r < sheet.rows; r++) {
+        const lbl = String(evalCell(sheet, r, cfg.labelCol) ?? '').trim();
+        const rawV = evalCell(sheet, r, cfg.valCol);
+        if (!lbl || lbl.toLowerCase().includes('total')) continue;
+        const num = typeof rawV === 'number' ? rawV : toNumberStrict(rawV);
+        if (num !== null) {
+          labels.push(lbl);
+          values.push(num);
+        }
+      }
+      document.getElementById('chartMeta').textContent = `${cfg.title} • ${sheet.name} (${colToLetter(cfg.labelCol)} vs ${colToLetter(cfg.valCol)})`;
+      if (activeChart) activeChart.destroy();
+      const palette = ['#059669', '#0284c7', '#d97706', '#7c3aed', '#dc2626', '#0d9488', '#4f46e5', '#db2777'];
+      const ctx = document.getElementById('liveChartCanvas').getContext('2d');
+      activeChart = new Chart(ctx, {
+        type: cfg.type,
+        data: {
+          labels,
+          datasets: [{
+            label: String(getRawVal(sheet, 0, cfg.valCol) || 'Value'),
+            data: values,
+            backgroundColor: (cfg.type === 'pie' || cfg.type === 'doughnut') ? palette : '#059669',
+            borderColor: cfg.type === 'line' ? '#059669' : '#ffffff',
+            borderWidth: cfg.type === 'line' ? 2.5 : 1,
+            tension: 0.3,
+            borderRadius: cfg.type === 'bar' ? 4 : 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: cfg.type === 'pie' || cfg.type === 'doughnut', position: 'bottom' },
+            title: { display: false }
+          }
+        }
+      });
+    }
+
+    // ==================== SAVE & SAVE AS ====================
+    function doSave() {
+      saveState();
+      const ind = document.getElementById('saveIndicator');
+      if (ind) ind.textContent = 'Saved ✓ ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      showToast('Workbook saved to browser storage', 'success');
+    }
+
+    function openSaveAsModal() {
+      const safeDefault = (state.title || 'GridCraft_Workbook').trim();
+      openModal(`
+        <div class="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+          <h3 class="font-semibold text-sm text-gray-800 flex items-center gap-1.5"><i data-lucide="file-plus-2" class="w-4 h-4 text-emerald-700"></i> Save As</h3>
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-4 flex flex-col gap-3 text-xs">
+          <div>
+            <label class="font-medium text-gray-600 block mb-1">File Name</label>
+            <input id="saName" type="text" value="${escapeHtml(safeDefault)}" class="w-full h-9 px-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-emerald-600" />
+          </div>
+          <div>
+            <label class="font-medium text-gray-600 block mb-1">File Format</label>
+            <select id="saFmt" class="w-full h-9 px-2.5 border border-gray-300 rounded-lg bg-white text-sm focus:outline-none focus:border-emerald-600">
+              <option value="xlsx">Excel Workbook (.xlsx) — All sheets with formulas</option>
+              <option value="csv">CSV Comma-Delimited (.csv) — Active sheet values</option>
+              <option value="json">GridCraft Backup (.json) — Full formatting & state</option>
+              <option value="html">Web Snapshot (.html) — Formatted view</option>
+            </select>
+          </div>
+          <label class="flex items-center gap-2 text-gray-600">
+            <input id="saRename" type="checkbox" checked class="rounded text-emerald-600" /> Update workbook title to match file name
+          </label>
+        </div>
+        <div class="px-4 py-3 border-t border-gray-200 flex justify-end gap-2 bg-gray-50">
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="px-3 py-1.5 text-xs rounded-lg border border-gray-300 bg-white hover:bg-gray-100">Cancel</button>
+          <button id="saSubmit" class="px-4 py-1.5 text-xs rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 font-medium">Save File</button>
+        </div>
+      `);
+      const nameInp = document.getElementById('saName');
+      nameInp.focus(); nameInp.select();
+      const submit = () => {
+        const rawName = nameInp.value.trim() || 'workbook';
+        const fmt = document.getElementById('saFmt').value;
+        if (document.getElementById('saRename').checked) {
+          state.title = rawName;
+          document.getElementById('workbookTitle').value = rawName;
+          saveState();
+        }
+        closeModal();
+        exportWorkbook(fmt, rawName);
+      };
+      document.getElementById('saSubmit').onclick = submit;
+      nameInp.onkeydown = (e) => { if (e.key === 'Enter') submit(); };
+    }
+
+    // ==================== PIVOT TABLE ====================
+    function detectDataRange(sheet) {
+      let maxR = 0, maxC = 0;
+      Object.keys(sheet.cells).forEach(k => {
+        const cell = sheet.cells[k];
+        if (cell && cell.v !== '' && cell.v !== null && cell.v !== undefined) {
+          const p = parseCellRef(k);
+          if (p) { maxR = Math.max(maxR, p.row); maxC = Math.max(maxC, p.col); }
+        }
+      });
+      // Avoid including trailing Total/Avg row if present
+      if (maxR >= 2) {
+        const firstVal = String(evalCell(sheet, maxR, 0)).toLowerCase();
+        if (firstVal.includes('total')) maxR -= 1;
+      }
+      return { r1: 0, c1: 0, r2: maxR, c2: maxC };
+    }
+
+    function computePivot(sheet, rng, rowCol, colCol, valCol, agg) {
+      const hasCol = colCol !== -1;
+      const rowKeysSet = new Set();
+      const colKeysSet = new Set();
+      const buckets = {}; // `${rk}||${ck}` -> array of numeric/raw values
+
+      for (let r = rng.r1 + 1; r <= rng.r2; r++) {
+        const rk = String(evalCell(sheet, r, rowCol) ?? '').trim();
+        if (!rk || rk.toLowerCase() === 'total' || rk.toLowerCase().startsWith('total ')) continue;
+        const ck = hasCol ? (String(evalCell(sheet, r, colCol) ?? '').trim() || '(blank)') : '__VAL__';
+        const rawV = evalCell(sheet, r, valCol);
+        rowKeysSet.add(rk);
+        colKeysSet.add(ck);
+        const key = `${rk}||${ck}`;
+        if (!buckets[key]) buckets[key] = [];
+        buckets[key].push(rawV);
+      }
+
+      const rowKeys = Array.from(rowKeysSet);
+      const colKeys = hasCol ? Array.from(colKeysSet) : ['__VAL__'];
+
+      const aggFn = (arr) => {
+        if (!arr || !arr.length) return 0;
+        if (agg === 'COUNT') return arr.filter(v => v !== '' && v !== null && v !== undefined).length;
+        const nums = arr.map(v => typeof v === 'number' ? v : toNumberStrict(v)).filter(v => v !== null);
+        if (!nums.length) return 0;
+        if (agg === 'SUM') return nums.reduce((a, b) => a + b, 0);
+        if (agg === 'AVERAGE') return nums.reduce((a, b) => a + b, 0) / nums.length;
+        if (agg === 'MIN') return Math.min(...nums);
+        if (agg === 'MAX') return Math.max(...nums);
+        return 0;
+      };
+
+      const matrix = rowKeys.map(rk => colKeys.map(ck => aggFn(buckets[`${rk}||${ck}`])));
+      const rowTotals = rowKeys.map((rk) => {
+        const all = [];
+        colKeys.forEach(ck => { if (buckets[`${rk}||${ck}`]) all.push(...buckets[`${rk}||${ck}`]); });
+        return aggFn(all);
+      });
+      const colTotals = colKeys.map((ck) => {
+        const all = [];
+        rowKeys.forEach(rk => { if (buckets[`${rk}||${ck}`]) all.push(...buckets[`${rk}||${ck}`]); });
+        return aggFn(all);
+      });
+      const grandAll = [];
+      Object.values(buckets).forEach(arr => grandAll.push(...arr));
+      const grandTotal = aggFn(grandAll);
+
+      return { rowKeys, colKeys, hasCol, matrix, rowTotals, colTotals, grandTotal };
+    }
+
+    function openPivotModal() {
+      const sheet = getSheet();
+      const ns = normSel(sel);
+      const rng = (ns.r2 > ns.r1 && ns.c2 > ns.c1) ? ns : detectDataRange(sheet);
+      const rngStr = `${cellKey(rng.r1, rng.c1)}:${cellKey(rng.r2, rng.c2)}`;
+
+      const buildHeaders = (rObj) => {
+        const opts = [];
+        for (let c = rObj.c1; c <= rObj.c2; c++) {
+          const hdr = String(getRawVal(sheet, rObj.r1, c) || `Column ${colToLetter(c)}`);
+          opts.push({ c, label: `${colToLetter(c)}: ${hdr}`, rawHdr: hdr });
+        }
+        return opts;
+      };
+      let headers = buildHeaders(rng);
+      if (!headers.length) {
+        showToast('No data found to pivot', 'error');
+        return;
+      }
+
+      const defaultRow = headers.find(h => /region|category|product|dept|name/i.test(h.rawHdr))?.c ?? headers[0].c;
+      const defaultVal = headers.find(h => /revenue|amount|total|actual|sales|price|units|value/i.test(h.rawHdr) && h.c !== defaultRow)?.c ?? headers[headers.length - 1].c;
+
+      openModal(`
+        <div class="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+          <h3 class="font-semibold text-sm text-gray-800 flex items-center gap-1.5"><i data-lucide="table-properties" class="w-4 h-4 text-emerald-700"></i> Create Pivot Table</h3>
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-4 flex flex-col gap-3 text-xs overflow-y-auto">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-medium text-gray-600 block mb-1">Source Range</label>
+              <input id="pvRange" type="text" value="${rngStr}" class="w-full h-8 px-2 border border-gray-300 rounded uppercase focus:outline-none focus:border-emerald-600" />
+            </div>
+            <div>
+              <label class="font-medium text-gray-600 block mb-1">Destination</label>
+              <select id="pvDest" class="w-full h-8 px-2 border border-gray-300 rounded bg-white">
+                <option value="new">New Sheet</option>
+                <option value="current">Current Sheet (at ${cellKey(activeCell.r, activeCell.c)})</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-medium text-gray-600 block mb-1">Rows Field</label>
+              <select id="pvRow" class="w-full h-8 px-2 border border-gray-300 rounded bg-white">
+                ${headers.map(h => `<option value="${h.c}" ${h.c === defaultRow ? 'selected' : ''}>${escapeHtml(h.label)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="font-medium text-gray-600 block mb-1">Columns Field (Optional)</label>
+              <select id="pvCol" class="w-full h-8 px-2 border border-gray-300 rounded bg-white">
+                <option value="-1">None (single summary column)</option>
+                ${headers.map(h => `<option value="${h.c}">${escapeHtml(h.label)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-medium text-gray-600 block mb-1">Values Field</label>
+              <select id="pvVal" class="w-full h-8 px-2 border border-gray-300 rounded bg-white">
+                ${headers.map(h => `<option value="${h.c}" ${h.c === defaultVal ? 'selected' : ''}>${escapeHtml(h.label)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="font-medium text-gray-600 block mb-1">Summarize By</label>
+              <select id="pvAgg" class="w-full h-8 px-2 border border-gray-300 rounded bg-white">
+                <option value="SUM">SUM</option>
+                <option value="AVERAGE">AVERAGE</option>
+                <option value="COUNT">COUNT</option>
+                <option value="MIN">MIN</option>
+                <option value="MAX">MAX</option>
+              </select>
+            </div>
+          </div>
+          <div class="border border-gray-200 rounded-lg overflow-hidden">
+            <div class="bg-gray-50 px-2.5 py-1.5 font-semibold text-gray-600 border-b border-gray-200 flex justify-between">
+              <span>Live Preview</span>
+              <span id="pvPreviewMeta" class="font-normal text-gray-400"></span>
+            </div>
+            <div id="pvPreview" class="max-h-40 overflow-auto p-2 bg-white"></div>
+          </div>
+        </div>
+        <div class="px-4 py-3 border-t border-gray-200 flex justify-end gap-2 bg-gray-50">
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="px-3 py-1.5 text-xs rounded-lg border border-gray-300 bg-white hover:bg-gray-100">Cancel</button>
+          <button id="pvCreate" class="px-4 py-1.5 text-xs rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 font-medium">Create Pivot Table</button>
+        </div>
+      `);
+
+      const getParams = () => {
+        const parsedRng = parseRangeStr(document.getElementById('pvRange').value) || rng;
+        const rowCol = parseInt(document.getElementById('pvRow').value, 10);
+        const colCol = parseInt(document.getElementById('pvCol').value, 10);
+        const valCol = parseInt(document.getElementById('pvVal').value, 10);
+        const agg = document.getElementById('pvAgg').value;
+        const dest = document.getElementById('pvDest').value;
+        return { parsedRng, rowCol, colCol, valCol, agg, dest };
+      };
+
+      const fmtNum = (n, fmt) => {
+        if (fmt === 'currency-inr') return '₹' + Math.round(n).toLocaleString('en-IN');
+        if (fmt === 'currency-usd') return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+        return Number.isInteger(n) ? n.toLocaleString('en-IN') : n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+      };
+
+      const updatePreview = () => {
+        const { parsedRng, rowCol, colCol, valCol, agg } = getParams();
+        const pv = computePivot(sheet, parsedRng, rowCol, colCol, valCol, agg);
+        const valFmt = (sheet.cells[cellKey(parsedRng.r1 + 1, valCol)]?.s || {}).fmt || 'general';
+        const rowTitle = String(getRawVal(sheet, parsedRng.r1, rowCol) || colToLetter(rowCol));
+        const valTitle = `${agg} of ${String(getRawVal(sheet, parsedRng.r1, valCol) || colToLetter(valCol))}`;
+        document.getElementById('pvPreviewMeta').textContent = `${pv.rowKeys.length} row(s)`;
+
+        if (!pv.rowKeys.length) {
+          document.getElementById('pvPreview').innerHTML = '<div class="text-gray-400 text-center py-3">No matching rows found in range.</div>';
+          return;
+        }
+        let html = '<table class="w-full text-[11px] border-collapse"><thead><tr>';
+        html += `<th class="border border-gray-200 bg-emerald-50 px-2 py-1 text-left">${escapeHtml(rowTitle)}</th>`;
+        if (pv.hasCol) {
+          pv.colKeys.forEach(ck => { html += `<th class="border border-gray-200 bg-emerald-50 px-2 py-1 text-right">${escapeHtml(ck)}</th>`; });
+          html += `<th class="border border-gray-200 bg-emerald-100 px-2 py-1 text-right font-bold">Total</th>`;
+        } else {
+          html += `<th class="border border-gray-200 bg-emerald-50 px-2 py-1 text-right">${escapeHtml(valTitle)}</th>`;
+        }
+        html += '</tr></thead><tbody>';
+        pv.rowKeys.forEach((rk, ri) => {
+          html += `<tr><td class="border border-gray-200 px-2 py-1 font-medium">${escapeHtml(rk)}</td>`;
+          pv.matrix[ri].forEach(v => { html += `<td class="border border-gray-200 px-2 py-1 text-right">${fmtNum(v, valFmt)}</td>`; });
+          if (pv.hasCol) html += `<td class="border border-gray-200 px-2 py-1 text-right font-semibold bg-gray-50">${fmtNum(pv.rowTotals[ri], valFmt)}</td>`;
+          html += '</tr>';
+        });
+        html += `<tr class="bg-emerald-50 font-bold"><td class="border border-gray-200 px-2 py-1">Grand Total</td>`;
+        pv.colTotals.forEach(t => { html += `<td class="border border-gray-200 px-2 py-1 text-right">${fmtNum(t, valFmt)}</td>`; });
+        if (pv.hasCol) html += `<td class="border border-gray-200 px-2 py-1 text-right">${fmtNum(pv.grandTotal, valFmt)}</td>`;
+        html += '</tr></tbody></table>';
+        document.getElementById('pvPreview').innerHTML = html;
+      };
+
+      ['pvRange', 'pvRow', 'pvCol', 'pvVal', 'pvAgg'].forEach(id => {
+        document.getElementById(id).addEventListener('change', updatePreview);
+      });
+      updatePreview();
+
+      document.getElementById('pvCreate').onclick = () => {
+        const { parsedRng, rowCol, colCol, valCol, agg, dest } = getParams();
+        const pv = computePivot(sheet, parsedRng, rowCol, colCol, valCol, agg);
+        if (!pv.rowKeys.length) { showToast('No rows available to build pivot table', 'error'); return; }
+
+        const valFmt = (sheet.cells[cellKey(parsedRng.r1 + 1, valCol)]?.s || {}).fmt || 'general';
+        const rowTitle = String(getRawVal(sheet, parsedRng.r1, rowCol) || colToLetter(rowCol));
+        const valRawTitle = String(getRawVal(sheet, parsedRng.r1, valCol) || colToLetter(valCol));
+        const valTitle = `${agg} of ${valRawTitle}`;
+
+        pushUndo();
+        let targetSheet = sheet;
+        let startR = activeCell.r, startC = activeCell.c;
+
+        if (dest === 'new') {
+          const id = 'pv_' + Date.now();
+          let baseName = `Pivot - ${valRawTitle}`.slice(0, 24);
+          let name = baseName, idx = 2;
+          while (state.sheets.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+            name = `${baseName.slice(0, 21)} ${idx++}`;
+          }
+          targetSheet = createEmptySheet(id, name);
+          state.sheets.push(targetSheet);
+          state.activeSheetId = id;
+          startR = 0; startC = 0;
+        }
+
+        const totalCols = pv.hasCol ? (pv.colKeys.length + 2) : 2;
+        // Title banner
+        const tCell = ensureCell(targetSheet, startR, startC);
+        tCell.v = `Pivot Table: ${valTitle} by ${rowTitle}` + (pv.hasCol ? ` & ${String(getRawVal(sheet, parsedRng.r1, colCol) || colToLetter(colCol))}` : '');
+        tCell.s = { bold: true, size: 13, color: '#065f46' };
+        targetSheet.merges.push({ r1: startR, c1: startC, r2: startR, c2: startC + totalCols - 1 });
+
+        const hdrR = startR + 2;
+        const setHdr = (c, text) => {
+          const cell = ensureCell(targetSheet, hdrR, c);
+          cell.v = text;
+          cell.s = { bold: true, bg: '#065f46', color: '#ffffff', align: c === startC ? 'left' : 'right' };
+        };
+        setHdr(startC, rowTitle);
+        if (pv.hasCol) {
+          pv.colKeys.forEach((ck, ci) => setHdr(startC + 1 + ci, ck));
+          setHdr(startC + 1 + pv.colKeys.length, 'Grand Total');
+        } else {
+          setHdr(startC + 1, valTitle);
+        }
+
+        // Data rows
+        pv.rowKeys.forEach((rk, ri) => {
+          const r = hdrR + 1 + ri;
+          const rCell = ensureCell(targetSheet, r, startC);
+          rCell.v = rk;
+          rCell.s = { bold: false, bg: ri % 2 === 1 ? '#f9fafb' : '#ffffff' };
+
+          pv.matrix[ri].forEach((val, ci) => {
+            const vCell = ensureCell(targetSheet, r, startC + 1 + ci);
+            vCell.v = String(Math.round(val * 100) / 100);
+            vCell.s = { fmt: agg === 'COUNT' ? 'integer' : valFmt, align: 'right', bg: ri % 2 === 1 ? '#f9fafb' : '#ffffff' };
+          });
+          if (pv.hasCol) {
+            const rtCell = ensureCell(targetSheet, r, startC + 1 + pv.colKeys.length);
+            const c1Addr = cellKey(r, startC + 1);
+            const c2Addr = cellKey(r, startC + pv.colKeys.length);
+            rtCell.v = agg === 'SUM' || agg === 'COUNT' ? `=SUM(${c1Addr}:${c2Addr})` : String(Math.round(pv.rowTotals[ri] * 100) / 100);
+            rtCell.s = { bold: true, fmt: agg === 'COUNT' ? 'integer' : valFmt, align: 'right', bg: '#f3f4f6' };
+          }
+        });
+
+        // Grand Total row
+        const gtR = hdrR + 1 + pv.rowKeys.length;
+        const gtLbl = ensureCell(targetSheet, gtR, startC);
+        gtLbl.v = 'Grand Total';
+        gtLbl.s = { bold: true, bg: '#d1fae5', borderTop: true, borderBottom: true };
+
+        pv.colKeys.forEach((_, ci) => {
+          const c = startC + 1 + ci;
+          const cell = ensureCell(targetSheet, gtR, c);
+          if (agg === 'SUM' || agg === 'COUNT') {
+            cell.v = `=SUM(${cellKey(hdrR + 1, c)}:${cellKey(gtR - 1, c)})`;
+          } else {
+            cell.v = String(Math.round(pv.colTotals[ci] * 100) / 100);
+          }
+          cell.s = { bold: true, bg: '#d1fae5', fmt: agg === 'COUNT' ? 'integer' : valFmt, align: 'right', borderTop: true, borderBottom: true };
+        });
+
+        if (pv.hasCol) {
+          const gc = startC + 1 + pv.colKeys.length;
+          const gCell = ensureCell(targetSheet, gtR, gc);
+          gCell.v = (agg === 'SUM' || agg === 'COUNT') ? `=SUM(${cellKey(hdrR + 1, gc)}:${cellKey(gtR - 1, gc)})` : String(Math.round(pv.grandTotal * 100) / 100);
+          gCell.s = { bold: true, bg: '#d1fae5', fmt: agg === 'COUNT' ? 'integer' : valFmt, align: 'right', borderTop: true, borderBottom: true };
+        }
+
+        // Auto-size columns
+        targetSheet.colWidths[startC] = Math.max(targetSheet.colWidths[startC] || 0, 170);
+        for (let ci = 1; ci < totalCols; ci++) {
+          targetSheet.colWidths[startC + ci] = Math.max(targetSheet.colWidths[startC + ci] || 0, 125);
+        }
+
+        sel = { r1: startR, c1: startC, r2: startR, c2: startC };
+        activeCell = { r: startR, c: startC };
+        closeModal();
+        invalidateEval();
+        renderAll();
+        saveState();
+        showToast('Pivot table created!', 'success');
+      };
+    }
+
+    // ==================== IMPORT / EXPORT ====================
+    function exportWorkbook(type, customName = null) {
+      document.getElementById('exportMenu').classList.add('hidden');
+      const safeName = (customName || state.title || 'workbook').replace(/[^a-zA-Z0-9_-]/g, '_');
+      if (type === 'print') { window.print(); return; }
+      if (type === 'html') {
+        const sheet = getSheet();
+        let maxR = 0, maxC = 0;
+        Object.keys(sheet.cells).forEach(k => {
+          const p = parseCellRef(k);
+          if (p && sheet.cells[k].v !== '') { maxR = Math.max(maxR, p.row); maxC = Math.max(maxC, p.col); }
+        });
+        let rowsHtml = '';
+        for (let r = 0; r <= maxR; r++) {
+          rowsHtml += '<tr>';
+          for (let c = 0; c <= maxC; c++) {
+            const cell = sheet.cells[cellKey(r, c)] || { v: '', s: {} };
+            const val = formatValue(evalCell(sheet, r, c), cell.s || {});
+            const st = cell.s || {};
+            const style = `border:1px solid #d1d5db;padding:6px 10px;${st.bold ? 'font-weight:700;' : ''}${st.bg ? 'background:' + st.bg + ';' : ''}${st.color ? 'color:' + st.color + ';' : ''}${st.align ? 'text-align:' + st.align + ';' : ''}`;
+            rowsHtml += `<td style="${style}">${escapeHtml(val)}</td>`;
+          }
+          rowsHtml += '</tr>';
+        }
+        const docHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(state.title)}</title></head><body style="font-family:Inter,Arial,sans-serif;padding:24px;"><h2 style="color:#065f46;">${escapeHtml(state.title)} — ${escapeHtml(sheet.name)}</h2><table style="border-collapse:collapse;font-size:13px;">${rowsHtml}</table></body></html>`;
+        downloadBlob(new Blob([docHtml], { type: 'text/html;charset=utf-8;' }), `${safeName}.html`);
+        showToast('Saved HTML snapshot', 'success');
+        return;
+      }
+      if (type === 'json') {
+        downloadBlob(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }), `${safeName}.json`);
+        showToast('Exported JSON backup', 'success');
+        return;
+      }
+      if (type === 'csv') {
+        const sheet = getSheet();
+        let maxR = 0, maxC = 0;
+        Object.keys(sheet.cells).forEach(k => {
+          const p = parseCellRef(k);
+          if (p && sheet.cells[k].v !== '') { maxR = Math.max(maxR, p.row); maxC = Math.max(maxC, p.col); }
+        });
+        const lines = [];
+        for (let r = 0; r <= maxR; r++) {
+          const cols = [];
+          for (let c = 0; c <= maxC; c++) {
+            const v = String(evalCell(sheet, r, c) ?? '');
+            cols.push(v.includes(',') || v.includes('"') || v.includes('\n') ? `"${v.replace(/"/g, '""')}"` : v);
+          }
+          lines.push(cols.join(','));
+        }
+        downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), `${safeName}.csv`);
+        showToast('Exported CSV file', 'success');
+        return;
+      }
+      if (type === 'xlsx') {
+        if (typeof XLSX === 'undefined') { showToast('Excel library not loaded yet', 'error'); return; }
+        const wb = XLSX.utils.book_new();
+        state.sheets.forEach(sheet => {
+          let maxR = 0, maxC = 0;
+          Object.keys(sheet.cells).forEach(k => {
+            const p = parseCellRef(k);
+            if (p && sheet.cells[k].v !== '') { maxR = Math.max(maxR, p.row); maxC = Math.max(maxC, p.col); }
+          });
+          const ws = {};
+          for (let r = 0; r <= maxR; r++) {
+            for (let c = 0; c <= maxC; c++) {
+              const raw = getRawVal(sheet, r, c);
+              if (raw === '' || raw === null || raw === undefined) continue;
+              const addr = cellKey(r, c);
+              const rawStr = String(raw);
+              if (rawStr.startsWith('=')) {
+                const ev = evalCell(sheet, r, c);
+                ws[addr] = { f: rawStr.slice(1), v: ev, t: typeof ev === 'number' ? 'n' : 's' };
+              } else {
+                const num = toNumberStrict(rawStr);
+                ws[addr] = num !== null ? { v: num, t: 'n' } : { v: rawStr, t: 's' };
+              }
+            }
+          }
+          ws['!ref'] = `A1:${cellKey(maxR, maxC)}`;
+          XLSX.utils.book_append_sheet(wb, ws, sheet.name.slice(0, 31));
+        });
+        XLSX.writeFile(wb, `${safeName}.xlsx`);
+        showToast('Exported real Excel (.xlsx) workbook!', 'success');
+      }
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById('fileImport').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      const reader = new FileReader();
+      if (ext === 'json') {
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (parsed.sheets && parsed.sheets.length) {
+              pushUndo();
+              state.title = parsed.title || file.name.replace(/\.json$/i, '');
+              state.sheets = parsed.sheets;
+              state.activeSheetId = state.sheets[0].id;
+              document.getElementById('workbookTitle').value = state.title;
+              invalidateEval(); renderAll(); saveState();
+              showToast('Imported JSON workbook', 'success');
+            }
+          } catch (err) { showToast('Invalid JSON file', 'error'); }
+        };
+        reader.readAsText(file);
+      } else {
+        reader.onload = (ev) => {
+          try {
+            const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            pushUndo();
+            state.sheets = wb.SheetNames.map((name, idx) => {
+              const ws = wb.Sheets[name];
+              const ref = ws['!ref'];
+              const rng = ref ? XLSX.utils.decode_range(ref) : { e: { r: 20, c: 10 } };
+              const rows = Math.max(50, rng.e.r + 10);
+              const cols = Math.max(26, rng.e.c + 5);
+              const sh = createEmptySheet('imp_' + idx + '_' + Date.now(), name, rows, cols);
+              Object.keys(ws).forEach(k => {
+                if (k.startsWith('!')) return;
+                const cell = ws[k];
+                sh.cells[k] = { v: cell.f ? '=' + cell.f : String(cell.v ?? ''), s: {} };
+              });
+              return sh;
+            });
+            state.activeSheetId = state.sheets[0].id;
+            state.title = file.name.replace(/\.[^.]+$/, '');
+            document.getElementById('workbookTitle').value = state.title;
+            invalidateEval(); renderAll(); saveState();
+            showToast(`Imported ${file.name} (${state.sheets.length} sheet(s))`, 'success');
+          } catch (err) { showToast('Could not parse spreadsheet file', 'error'); }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+      e.target.value = '';
+    });
+
+    // ==================== POPUPS ====================
+    function showContextMenu(x, y) {
+      const cm = document.getElementById('contextMenu');
+      cm.classList.remove('hidden');
+      cm.style.left = Math.min(x, window.innerWidth - 200) + 'px';
+      cm.style.top = Math.min(y, window.innerHeight - 320) + 'px';
+    }
+    function hideContextMenu() { document.getElementById('contextMenu').classList.add('hidden'); }
+
+    function showDvPopup(r, c, x, y) {
+      const sheet = getSheet();
+      const cell = sheet.cells[cellKey(r, c)];
+      if (!cell || !cell.dv) return;
+      const pop = document.getElementById('dvPopup');
+      pop.innerHTML = cell.dv.map(opt => `<button class="block w-full text-left px-3 py-1.5 hover:bg-emerald-50 text-gray-800" data-dv-pick="${escapeHtml(opt)}">${escapeHtml(opt)}</button>`).join('');
+      pop.style.left = Math.min(x, window.innerWidth - 150) + 'px';
+      pop.style.top = Math.min(y, window.innerHeight - 160) + 'px';
+      pop.classList.remove('hidden');
+      pop.querySelectorAll('[data-dv-pick]').forEach(btn => {
+        btn.onclick = () => {
+          pushUndo();
+          cell.v = btn.dataset.dvPick;
+          pop.classList.add('hidden');
+          invalidateEval(); renderAll(); saveState();
+        };
+      });
+    }
+    function hideDvPopup() { document.getElementById('dvPopup').classList.add('hidden'); }
+
+    window.addEventListener('click', (e) => {
+      if (!e.target.closest('#contextMenu')) hideContextMenu();
+      if (!e.target.closest('#exportMenu') && !e.target.closest('#btnExportMenu')) {
+        document.getElementById('exportMenu').classList.add('hidden');
+      }
+      if (!e.target.closest('#dvPopup') && !e.target.classList.contains('dv-arrow')) hideDvPopup();
+    });
+
+    // ==================== ACTION DISPATCHER ====================
+    function runAction(act) {
+      const sheet = getSheet();
+      const ns = normSel(sel);
+      switch (act) {
+        case 'cut': doCopy('cut'); break;
+        case 'copy': doCopy('copy'); break;
+        case 'paste': doPaste(); break;
+        case 'clearFormat': applyStyleToSelection((s) => { Object.keys(s).forEach(k => delete s[k]); }); break;
+        case 'clearContents':
+          pushUndo();
+          for (let r = ns.r1; r <= ns.r2; r++) for (let c = ns.c1; c <= ns.c2; c++) ensureCell(sheet, r, c).v = '';
+          invalidateEval(); renderAll(); saveState(); break;
+        case 'bold': {
+          const cur = (sheet.cells[cellKey(activeCell.r, activeCell.c)]?.s || {}).bold;
+          applyStyleToSelection(s => { s.bold = !cur; }); break;
+        }
+        case 'italic': {
+          const cur = (sheet.cells[cellKey(activeCell.r, activeCell.c)]?.s || {}).italic;
+          applyStyleToSelection(s => { s.italic = !cur; }); break;
+        }
+        case 'underline': {
+          const cur = (sheet.cells[cellKey(activeCell.r, activeCell.c)]?.s || {}).underline;
+          applyStyleToSelection(s => { s.underline = !cur; }); break;
+        }
+        case 'strike': {
+          const cur = (sheet.cells[cellKey(activeCell.r, activeCell.c)]?.s || {}).strike;
+          applyStyleToSelection(s => { s.strike = !cur; }); break;
+        }
+        case 'alignLeft': applyStyleToSelection(s => { s.align = 'left'; }); break;
+        case 'alignCenter': applyStyleToSelection(s => { s.align = 'center'; }); break;
+        case 'alignRight': applyStyleToSelection(s => { s.align = 'right'; }); break;
+        case 'wrap': {
+          const cur = (sheet.cells[cellKey(activeCell.r, activeCell.c)]?.s || {}).wrap;
+          applyStyleToSelection(s => { s.wrap = !cur; }); break;
+        }
+        case 'decInc': applyStyleToSelection(s => { s.dec = Math.min(6, (s.dec !== undefined ? s.dec : 2) + 1); }); break;
+        case 'decDec': applyStyleToSelection(s => { s.dec = Math.max(0, (s.dec !== undefined ? s.dec : 2) - 1); }); break;
+        case 'merge': {
+          const existing = getMergeForCell(sheet, ns.r1, ns.c1);
+          pushUndo();
+          if (existing) {
+            sheet.merges = sheet.merges.filter(m => m !== existing);
+            showToast('Unmerged cells', 'info');
+          } else if (ns.r1 !== ns.r2 || ns.c1 !== ns.c2) {
+            sheet.merges.push({ ...ns });
+            ensureCell(sheet, ns.r1, ns.c1).s.align = 'center';
+            showToast('Merged & centered', 'success');
+          }
+          renderGrid(); saveState(); break;
+        }
+        case 'condFmt': openCondFormatModal(); break;
+        case 'insertRowAbove': pushUndo(); shiftCellsForRow(sheet, activeCell.r, 1); invalidateEval(); renderAll(); saveState(); break;
+        case 'insertRowBelow': pushUndo(); shiftCellsForRow(sheet, activeCell.r + 1, 1); invalidateEval(); renderAll(); saveState(); break;
+        case 'deleteRow': pushUndo(); shiftCellsForRow(sheet, activeCell.r, -1); invalidateEval(); renderAll(); saveState(); break;
+        case 'insertColLeft': pushUndo(); shiftCellsForCol(sheet, activeCell.c, 1); invalidateEval(); renderAll(); saveState(); break;
+        case 'insertColRight': pushUndo(); shiftCellsForCol(sheet, activeCell.c + 1, 1); invalidateEval(); renderAll(); saveState(); break;
+        case 'deleteCol': pushUndo(); shiftCellsForCol(sheet, activeCell.c, -1); invalidateEval(); renderAll(); saveState(); break;
+        case 'addRows': sheet.rows += 20; renderGrid(); showToast('Added 20 rows', 'info'); break;
+        case 'save': doSave(); break;
+        case 'saveAs': openSaveAsModal(); break;
+        case 'openPivotModal': openPivotModal(); break;
+        case 'openChartModal': openChartModal(); break;
+        case 'openFuncModal': openFuncModal(); break;
+        case 'toggleShowFormulas': state.showFormulas = !state.showFormulas; renderAll(); break;
+        case 'recalc': invalidateEval(); renderAll(); showToast('All formulas recalculated', 'success'); break;
+        case 'sortAsc': sortByActiveCol(true); break;
+        case 'sortDesc': sortByActiveCol(false); break;
+        case 'toggleFilter': {
+          const fb = document.getElementById('filterBar');
+          filterState.active = !filterState.active;
+          fb.classList.toggle('hidden', !filterState.active);
+          document.getElementById('btnFilter').classList.toggle('active', filterState.active);
+          if (filterState.active) {
+            const fc = document.getElementById('filterCol');
+            fc.innerHTML = Array.from({ length: Math.min(15, sheet.cols) }, (_, c) =>
+              `<option value="${c}">${colToLetter(c)}: ${escapeHtml(String(getRawVal(sheet, 0, c) || ''))}</option>`
+            ).join('');
+            fc.value = String(activeCell.c);
+            filterState.col = activeCell.c;
+          }
+          renderGrid(); break;
+        }
+        case 'openFindModal': openFindModal(); break;
+        case 'removeDupes': removeDuplicates(); break;
+        case 'openValidationModal': openValidationModal(); break;
+        case 'openTextToCol': openTextToColModal(); break;
+        case 'toggleGridlines': state.showGridlines = !state.showGridlines; renderGrid(); syncToolbarState(); break;
+        case 'toggleFormulaBar':
+          state.showFormulaBar = !state.showFormulaBar;
+          document.getElementById('formulaBarWrap').classList.toggle('hidden', !state.showFormulaBar);
+          syncToolbarState(); break;
+        case 'toggleFreezeRow': sheet.freezeRow = !sheet.freezeRow; renderGrid(); syncToolbarState(); saveState(); break;
+        case 'toggleFreezeCol': sheet.freezeCol = !sheet.freezeCol; renderGrid(); syncToolbarState(); saveState(); break;
+        case 'printSheet': window.print(); break;
+      }
+    }
+
+    // ==================== EVENT WIRING ====================
+    document.querySelectorAll('[data-action]').forEach(el => {
+      el.addEventListener('click', () => { hideContextMenu(); runAction(el.dataset.action); });
+    });
+    document.querySelectorAll('[data-fn]').forEach(el => {
+      el.addEventListener('click', () => insertQuickFn(el.dataset.fn));
+    });
+    document.querySelectorAll('[data-export]').forEach(el => {
+      el.addEventListener('click', () => exportWorkbook(el.dataset.export));
+    });
+    document.querySelectorAll('.ribbon-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.ribbon-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        document.querySelectorAll('.ribbon-panel').forEach(p => {
+          p.classList.toggle('hidden', p.dataset.panel !== tab.dataset.tab);
+        });
+      });
+    });
+
+    document.getElementById('btnUndo').onclick = undo;
+    document.getElementById('btnRedo').onclick = redo;
+    document.getElementById('btnFx').onclick = openFuncModal;
+    document.getElementById('btnMobileEdit').onclick = () => startEdit(activeCell.r, activeCell.c);
+    document.getElementById('workbookTitle').addEventListener('change', (e) => {
+      state.title = e.target.value.trim() || 'GridCraft Workbook';
+      saveState();
+    });
+    document.getElementById('btnExportMenu').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const menu = document.getElementById('exportMenu');
+      const rect = e.currentTarget.getBoundingClientRect();
+      menu.style.left = Math.max(8, rect.right - 208) + 'px';
+      menu.style.top = rect.bottom + 4 + 'px';
+      menu.classList.toggle('hidden');
+    });
+    document.getElementById('fmtFont').addEventListener('change', (e) => applyStyleToSelection(s => { s.font = e.target.value; }));
+    document.getElementById('fmtSize').addEventListener('change', (e) => applyStyleToSelection(s => { s.size = parseFloat(e.target.value); }));
+    document.getElementById('fmtTextColor').addEventListener('input', (e) => {
+      document.getElementById('textColorSwatch').style.borderBottomColor = e.target.value;
+      applyStyleToSelection(s => { s.color = e.target.value; });
+    });
+    document.getElementById('fmtBgColor').addEventListener('input', (e) => applyStyleToSelection(s => { s.bg = e.target.value; }));
+    document.getElementById('fmtNumber').addEventListener('change', (e) => applyStyleToSelection(s => { s.fmt = e.target.value; delete s.dec; }));
+    document.getElementById('fmtBorder').addEventListener('change', (e) => {
+      const mode = e.target.value; if (!mode) return;
+      applyStyleToSelection((s, r, c, ns) => {
+        if (mode === 'none') { s.borderTop = s.borderBottom = s.borderLeft = s.borderRight = false; }
+        else if (mode === 'all') { s.borderTop = s.borderBottom = s.borderLeft = s.borderRight = true; }
+        else if (mode === 'bottom') s.borderBottom = true;
+        else if (mode === 'top') s.borderTop = true;
+        else if (mode === 'outer') {
+          if (r === ns.r1) s.borderTop = true;
+          if (r === ns.r2) s.borderBottom = true;
+          if (c === ns.c1) s.borderLeft = true;
+          if (c === ns.c2) s.borderRight = true;
+        }
+      });
+      e.target.value = '';
+    });
+    document.getElementById('zoomSelect').addEventListener('change', (e) => {
+      state.zoom = parseFloat(e.target.value);
+      document.getElementById('zoomWrap').style.transform = `scale(${state.zoom})`;
+    });
+    document.getElementById('templatePicker').addEventListener('change', (e) => {
+      const val = e.target.value; if (!val) return;
+      pushUndo();
+      const tpl = buildTemplate(val);
+      state.title = tpl.title;
+      state.sheets = tpl.sheets;
+      state.activeSheetId = state.sheets[0].id;
+      state.chartConfig = tpl.chartConfig;
+      document.getElementById('workbookTitle').value = state.title;
+      sel = { r1: 0, c1: 0, r2: 0, c2: 0 }; activeCell = { r: 0, c: 0 };
+      invalidateEval(); renderAll(); saveState();
+      if (state.chartConfig) {
+        document.getElementById('chartPanel').classList.remove('hidden');
+        renderLiveChart();
+      } else {
+        document.getElementById('chartPanel').classList.add('hidden');
+      }
+      e.target.value = '';
+      showToast(`Loaded "${tpl.title}"`, 'success');
+    });
+
+    document.getElementById('btnAddSheet').addEventListener('click', () => {
+      pushUndo();
+      const id = 's_' + Date.now();
+      const num = state.sheets.length + 1;
+      const sh = createEmptySheet(id, `Sheet${num}`);
+      state.sheets.push(sh);
+      state.activeSheetId = id;
+      sel = { r1: 0, c1: 0, r2: 0, c2: 0 }; activeCell = { r: 0, c: 0 };
+      invalidateEval(); renderAll(); saveState();
+    });
+
+    document.getElementById('btnApplyFilter').addEventListener('click', () => {
+      filterState.col = parseInt(document.getElementById('filterCol').value, 10);
+      filterState.query = document.getElementById('filterQuery').value;
+      renderGrid();
+    });
+    document.getElementById('btnClearFilter').addEventListener('click', () => {
+      filterState.query = '';
+      document.getElementById('filterQuery').value = '';
+      renderGrid();
+    });
+    document.getElementById('filterQuery').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('btnApplyFilter').click();
+    });
+
+    document.getElementById('btnChartClose').onclick = () => document.getElementById('chartPanel').classList.add('hidden');
+    document.getElementById('btnChartEdit').onclick = openChartModal;
+
+    // Name box jump
+    document.getElementById('nameBox').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const rng = parseRangeStr(e.target.value);
+      if (rng) {
+        sel = { ...rng }; activeCell = { r: rng.r1, c: rng.c1 };
+        renderGrid(); syncFormulaBar(); updateStatusStats();
+        const td = document.querySelector(`td.cell[data-r="${rng.r1}"][data-c="${rng.c1}"]`);
+        if (td) td.scrollIntoView({ block: 'center', inline: 'center' });
+      }
+      e.target.blur();
+    });
+
+    // Formula bar input
+    const fb = document.getElementById('formulaInput');
+    fb.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const sheet = getSheet();
+        pushUndo();
+        ensureCell(sheet, activeCell.r, activeCell.c).v = fb.value;
+        invalidateEval(); renderAll(); saveState();
+        moveSelection(1, 0);
+        fb.blur();
+      } else if (e.key === 'Escape') {
+        syncFormulaBar(); fb.blur();
+      }
+    });
+
+    // Global keyboard navigation & shortcuts
+    document.addEventListener('keydown', (e) => {
+      const tag = document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (!document.getElementById('modalBackdrop').classList.contains('hidden')) {
+        if (e.key === 'Escape') closeModal();
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+        if (k === 'y') { e.preventDefault(); redo(); return; }
+        if (k === 'c') { e.preventDefault(); doCopy('copy'); return; }
+        if (k === 'x') { e.preventDefault(); doCopy('cut'); return; }
+        if (k === 'v') { e.preventDefault(); doPaste(); return; }
+        if (k === 'b') { e.preventDefault(); runAction('bold'); return; }
+        if (k === 'i') { e.preventDefault(); runAction('italic'); return; }
+        if (k === 'u') { e.preventDefault(); runAction('underline'); return; }
+        if (k === 's') { e.preventDefault(); e.shiftKey ? openSaveAsModal() : doSave(); return; }
+        if (k === 'f') { e.preventDefault(); openFindModal(); return; }
+        if (k === 'a') {
+          e.preventDefault();
+          const s = getSheet();
+          sel = { r1: 0, c1: 0, r2: s.rows - 1, c2: s.cols - 1 };
+          renderGrid(); updateStatusStats(); return;
+        }
+        return;
+      }
+
+      if (e.key === 'ArrowUp') { e.preventDefault(); moveSelection(-1, 0); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); moveSelection(1, 0); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); moveSelection(0, -1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); moveSelection(0, 1); }
+      else if (e.key === 'Tab') { e.preventDefault(); moveSelection(0, e.shiftKey ? -1 : 1); }
+      else if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); startEdit(activeCell.r, activeCell.c); }
+      else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); runAction('clearContents'); }
+      else if (e.key.length === 1 && !e.altKey) {
+        e.preventDefault();
+        startEdit(activeCell.r, activeCell.c, e.key);
+      }
+    });
+
+    // ==================== BOOTSTRAP ====================
+    if (!loadState()) {
+      const def = buildTemplate('outstanding');
+      state.title = def.title;
+      state.sheets = def.sheets;
+      state.activeSheetId = state.sheets[0].id;
+      state.chartConfig = def.chartConfig;
+    }
+    document.getElementById('workbookTitle').value = state.title;
+    renderAll();
+    updateUndoRedoBtns();
+  })();
+  </script>
+</body>
+</html>
