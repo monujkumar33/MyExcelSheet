@@ -1,13 +1,13 @@
-GridCraft Spreadsheet Studio (Ready-to-Use Web App)
-==================================================
+MyExcelSheet — Developed by Monuj Kumar
+=======================================
 
-Files included:
-- index.html     : Complete GridCraft app (Android, iPhone & Desktop compatible)
-- manifest.json  : Web app manifest for installing on mobile/desktop
+Included files:
+- index.html                    : Full MyExcelSheet app (Login, Cloud, Sync, Pivot, Excel I/O)
+- manifest.json                 : PWA manifest for Android, iPhone & desktop install
+- WORKFLOW.md                   : Complete user, cloud sync & deployment workflow guide
+- .github/workflows/deploy.yml  : GitHub Actions workflow to auto-deploy to GitHub Pages
 
-How to use:
-1. Local: Unzip this folder and double-click index.html in any browser.
-2. Host Online (Free): Drag the unzipped folder onto Netlify Drop, or upload
-   index.html and manifest.json to GitHub Pages or Vercel.
-3. Install on Phone: Open the hosted URL in Chrome (Android) or Safari (iPhone)
-   and tap "Add to Home Screen".
+Quick Start:
+1. Unzip and open index.html in any browser.
+2. Create a User ID & password (or click "Continue as Guest").
+3. Read WORKFLOW.md for Google Drive/OneDrive, online sync, and free hosting steps.

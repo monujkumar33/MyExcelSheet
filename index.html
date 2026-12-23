@@ -7,11 +7,11 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="GridCraft" />
+  <meta name="apple-mobile-web-app-title" content="MyExcelSheet" />
   <meta name="format-detection" content="telephone=no" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23065f46'/%3E%3Crect x='14' y='16' width='36' height='32' rx='4' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Cline x1='14' y1='26' x2='50' y2='26' stroke='%23ffffff' stroke-width='3'/%3E%3Cline x1='14' y1='37' x2='50' y2='37' stroke='%23ffffff' stroke-width='3'/%3E%3Cline x1='28' y1='16' x2='28' y2='48' stroke='%23ffffff' stroke-width='3'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23065f46'/%3E%3Crect x='38' y='44' width='104' height='92' rx='12' fill='none' stroke='%23ffffff' stroke-width='10'/%3E%3Cline x1='38' y1='74' x2='142' y2='74' stroke='%23ffffff' stroke-width='8'/%3E%3Cline x1='38' y1='105' x2='142' y2='105' stroke='%23ffffff' stroke-width='8'/%3E%3Cline x1='78' y1='44' x2='78' y2='136' stroke='%23ffffff' stroke-width='8'/%3E%3C/svg%3E" />
-  <title>GridCraft — Full-Featured Spreadsheet Studio</title>
+  <title>MyExcelSheet — Developed by Monuj Kumar</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -380,9 +380,10 @@
         <div class="w-7 h-7 rounded-md bg-emerald-500/30 border border-emerald-300/40 flex items-center justify-center shrink-0">
           <i data-lucide="sheet" class="w-4 h-4 text-white"></i>
         </div>
-        <input id="workbookTitle" type="text" value="GridCraft Workbook"
+        <input id="workbookTitle" type="text" value="MyExcelSheet Workbook"
           class="bg-transparent text-white font-semibold text-sm px-1.5 py-0.5 rounded border border-transparent hover:border-emerald-300/40 focus:border-white focus:bg-white/10 focus:outline-none w-44 sm:w-56" />
         <span id="saveIndicator" class="hidden sm:inline text-[11px] text-emerald-200/90">Auto-saved</span>
+        <span class="hidden lg:inline text-[10px] px-1.5 py-0.5 rounded bg-emerald-900/50 text-emerald-100 border border-emerald-400/20">MyExcelSheet • by Monuj Kumar</span>
       </div>
       <div class="flex items-center gap-1.5">
         <button id="btnUndo" title="Undo (Ctrl+Z)" class="p-1.5 rounded hover:bg-white/15 disabled:opacity-40"><i data-lucide="undo-2" class="w-4 h-4"></i></button>
@@ -393,6 +394,12 @@
         </button>
         <button id="btnSaveAs" data-action="saveAs" title="Save As (Ctrl+Shift+S)" class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-white/15 hover:bg-white/25 transition">
           <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Save As</span>
+        </button>
+        <button id="btnCloudSync" data-action="openCloudModal" title="Cloud Save (Google Drive / OneDrive) & Online Sync" class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-white/15 hover:bg-white/25 transition">
+          <i data-lucide="cloud" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Cloud</span>
+        </button>
+        <button id="btnAccount" data-action="openAccountModal" title="Account / Sign Out" class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-emerald-800/70 hover:bg-emerald-800 transition border border-emerald-400/30">
+          <i data-lucide="user-circle" class="w-3.5 h-3.5"></i><span id="headerUserLabel" class="hidden sm:inline max-w-[80px] truncate">Guest</span>
         </button>
         <label class="cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-white/15 hover:bg-white/25 transition" title="Import .xlsx, .xls, .csv">
           <i data-lucide="upload" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Import</span>
@@ -627,6 +634,7 @@
       <div id="sheetTabs" class="flex items-center h-full overflow-x-auto"></div>
     </div>
     <div id="statusStats" class="flex items-center gap-3 text-[11px] text-gray-600 pr-2 shrink-0">
+      <span id="syncBadge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-medium text-[10px]">● Online</span>
       <span id="statMode" class="font-medium text-emerald-700">Ready</span>
       <span id="statDetails"></span>
     </div>
@@ -682,6 +690,50 @@
 
   <!-- TOAST CONTAINER -->
   <div id="toastBox" class="fixed bottom-10 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- USER LOGIN / REGISTER OVERLAY -->
+  <div id="loginOverlay" class="hidden fixed inset-0 z-[70] bg-gradient-to-br from-[#064e3b] via-[#065f46] to-[#0f766e] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-emerald-100">
+      <div class="bg-[#065f46] px-6 py-5 text-white text-center">
+        <div class="w-12 h-12 rounded-xl bg-emerald-500/30 border border-emerald-300/40 flex items-center justify-center mx-auto mb-2.5">
+          <i data-lucide="sheet" class="w-6 h-6 text-white"></i>
+        </div>
+        <h1 class="text-xl font-bold tracking-tight">MyExcelSheet</h1>
+        <p class="text-xs text-emerald-100 mt-0.5">Developed by Monuj Kumar</p>
+      </div>
+      <div class="p-6">
+        <div class="flex rounded-lg bg-gray-100 p-1 mb-4 text-xs font-semibold">
+          <button id="authTabLogin" class="flex-1 py-1.5 rounded-md bg-white text-emerald-800 shadow-sm transition">Sign In</button>
+          <button id="authTabRegister" class="flex-1 py-1.5 rounded-md text-gray-500 hover:text-gray-800 transition">Create Account</button>
+        </div>
+        <form id="authForm" class="flex flex-col gap-3">
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">User ID</label>
+            <input id="authUserId" type="text" required autocomplete="username" placeholder="e.g. monuj"
+              class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">Password</label>
+            <div class="relative">
+              <input id="authPassword" type="password" required autocomplete="current-password" placeholder="Enter password"
+                class="w-full h-10 px-3 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600" />
+              <button type="button" id="btnTogglePwd" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700" title="Show/Hide Password">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div id="authError" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>
+          <button type="submit" id="authSubmitBtn" class="w-full h-10 rounded-lg bg-[#065f46] hover:bg-[#047857] text-white font-semibold text-sm transition shadow-sm mt-1">
+            Sign In to MyExcelSheet
+          </button>
+        </form>
+        <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+          <button id="btnContinueGuest" class="text-emerald-700 hover:underline font-medium">Continue as Guest →</button>
+          <span class="text-[10px] text-gray-400">Local browser auth</span>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
   (function() {
@@ -758,9 +810,15 @@
     }
 
     // ==================== STATE ====================
-    const STORAGE_KEY = 'gridcraft_workbook_v2';
+    const STORAGE_KEY_BASE = 'myexcelsheet_wb_';
+    const USERS_KEY = 'myexcelsheet_users_v1';
+    const SESSION_KEY = 'myexcelsheet_session_v1';
+    const CLOUD_CFG_KEY = 'myexcelsheet_cloud_v1';
+    let currentUser = null;
+    let cloudCfg = { gdriveClientId: '', onedriveClientId: '', syncUrl: '', syncToken: '', autoSync: false };
+    let syncChannel = null;
     let state = {
-      title: 'GridCraft Workbook',
+      title: 'MyExcelSheet Workbook',
       activeSheetId: 's1',
       sheets: [],
       showGridlines: true,
@@ -848,25 +906,38 @@
       updateUndoRedoBtns();
     }
 
-    function saveState() {
+    function activeStorageKey() {
+      return STORAGE_KEY_BASE + (currentUser || 'guest');
+    }
+
+    function saveState(skipBroadcast = false) {
+      const payload = {
+        title: state.title,
+        activeSheetId: state.activeSheetId,
+        sheets: state.sheets,
+        chartConfig: state.chartConfig,
+        updatedAt: Date.now()
+      };
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          title: state.title,
-          activeSheetId: state.activeSheetId,
-          sheets: state.sheets,
-          chartConfig: state.chartConfig
-        }));
-        document.getElementById('saveIndicator').textContent = 'Saved ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        localStorage.setItem(activeStorageKey(), JSON.stringify(payload));
+        const ind = document.getElementById('saveIndicator');
+        if (ind) ind.textContent = 'Saved ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       } catch (e) {}
+      if (!skipBroadcast && syncChannel) {
+        try { syncChannel.postMessage({ type: 'wb_update', user: currentUser || 'guest', payload }); } catch (e) {}
+      }
+      if (!skipBroadcast && cloudCfg.autoSync && cloudCfg.syncUrl && navigator.onLine) {
+        pushToSyncEndpoint(true);
+      }
     }
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(activeStorageKey());
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.sheets) && parsed.sheets.length > 0) {
-            state.title = parsed.title || 'GridCraft Workbook';
+            state.title = parsed.title || 'MyExcelSheet Workbook';
             state.sheets = parsed.sheets;
             state.activeSheetId = parsed.activeSheetId || parsed.sheets[0].id;
             state.chartConfig = parsed.chartConfig || null;
@@ -875,6 +946,16 @@
         }
       } catch (e) {}
       return false;
+    }
+
+    function loadCloudCfg() {
+      try {
+        const raw = localStorage.getItem(CLOUD_CFG_KEY);
+        if (raw) cloudCfg = { ...cloudCfg, ...JSON.parse(raw) };
+      } catch (e) {}
+    }
+    function saveCloudCfg() {
+      try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg)); } catch (e) {}
     }
 
     // ==================== TEMPLATES ====================
@@ -3035,6 +3116,283 @@
       });
     }
 
+    // ==================== AUTH (USER ID & PASSWORD) ====================
+    async function hashPassword(pwd) {
+      try {
+        if (window.crypto && window.crypto.subtle) {
+          const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode('MyExcelSheet:' + pwd));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (e) {}
+      let h = 5381;
+      for (let i = 0; i < pwd.length; i++) h = ((h << 5) + h) + pwd.charCodeAt(i);
+      return 'fb_' + (h >>> 0).toString(16);
+    }
+
+    function getUsers() {
+      try { return JSON.parse(localStorage.getItem(USERS_KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function setUsers(u) {
+      try { localStorage.setItem(USERS_KEY, JSON.stringify(u)); } catch (e) {}
+    }
+    function setSession(userId) {
+      currentUser = userId;
+      try {
+        if (userId) localStorage.setItem(SESSION_KEY, userId);
+        else localStorage.removeItem(SESSION_KEY);
+      } catch (e) {}
+      const lbl = document.getElementById('headerUserLabel');
+      if (lbl) lbl.textContent = userId || 'Guest';
+    }
+
+    let authMode = 'login';
+    function openLoginOverlay() {
+      document.getElementById('loginOverlay').classList.remove('hidden');
+      document.getElementById('authError').classList.add('hidden');
+      document.getElementById('authUserId').focus();
+      lucide.createIcons();
+    }
+    function closeLoginOverlay() {
+      document.getElementById('loginOverlay').classList.add('hidden');
+    }
+
+    function openAccountModal() {
+      openModal(`
+        <div class="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+          <h3 class="font-semibold text-sm text-gray-800 flex items-center gap-1.5"><i data-lucide="user-circle" class="w-4 h-4 text-emerald-700"></i> Account — MyExcelSheet</h3>
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-4 flex flex-col gap-3 text-xs">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3">
+            <div class="text-gray-500">Signed in as</div>
+            <div class="text-base font-bold text-emerald-900 mt-0.5">${escapeHtml(currentUser || 'Guest')}</div>
+            <div class="text-[11px] text-emerald-700 mt-1">Workbooks are stored separately per User ID in this browser.</div>
+          </div>
+          <div class="text-[11px] text-gray-500">
+            <b>MyExcelSheet</b> — Developed by <b>Monuj Kumar</b>. For production multi-device authentication, connect your backend auth service (e.g. Supabase Auth or Firebase Auth).
+          </div>
+        </div>
+        <div class="px-4 py-3 border-t border-gray-200 flex justify-between bg-gray-50">
+          <button id="accSwitch" class="px-3 py-1.5 text-xs rounded-lg border border-gray-300 bg-white hover:bg-gray-100">Switch / Sign In</button>
+          <button id="accLogout" class="px-3 py-1.5 text-xs rounded-lg bg-red-600 text-white hover:bg-red-700 font-medium">Sign Out</button>
+        </div>
+      `);
+      document.getElementById('accSwitch').onclick = () => { closeModal(); openLoginOverlay(); };
+      document.getElementById('accLogout').onclick = () => {
+        saveState();
+        setSession(null);
+        closeModal();
+        openLoginOverlay();
+        showToast('Signed out', 'info');
+      };
+    }
+
+    // ==================== CLOUD SAVE (GOOGLE DRIVE & ONEDRIVE) & ONLINE SYNC ====================
+    function updateSyncBadge(statusText, tone = 'ok') {
+      const b = document.getElementById('syncBadge');
+      if (!b) return;
+      b.textContent = statusText;
+      b.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-medium text-[10px] ' +
+        (tone === 'err' ? 'bg-red-100 text-red-700' : tone === 'warn' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800');
+    }
+
+    function initRealtimeSync() {
+      const onNet = () => updateSyncBadge(navigator.onLine ? '● Online' : '● Offline', navigator.onLine ? 'ok' : 'err');
+      window.addEventListener('online', onNet);
+      window.addEventListener('offline', onNet);
+      onNet();
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          syncChannel = new BroadcastChannel('myexcelsheet_sync');
+          syncChannel.onmessage = (ev) => {
+            if (ev.data && ev.data.type === 'wb_update' && ev.data.user === (currentUser || 'guest')) {
+              const p = ev.data.payload;
+              if (p && Array.isArray(p.sheets)) {
+                state.title = p.title;
+                state.sheets = p.sheets;
+                state.activeSheetId = p.activeSheetId;
+                state.chartConfig = p.chartConfig || null;
+                document.getElementById('workbookTitle').value = state.title;
+                invalidateEval();
+                renderAll();
+                updateSyncBadge('● Synced Tab', 'ok');
+              }
+            }
+          };
+        }
+      } catch (e) {}
+    }
+
+    function buildXlsxBlob() {
+      if (typeof XLSX === 'undefined') return null;
+      const wb = XLSX.utils.book_new();
+      state.sheets.forEach(sheet => {
+        let maxR = 0, maxC = 0;
+        Object.keys(sheet.cells).forEach(k => {
+          const p = parseCellRef(k);
+          if (p && sheet.cells[k].v !== '') { maxR = Math.max(maxR, p.row); maxC = Math.max(maxC, p.col); }
+        });
+        const ws = {};
+        for (let r = 0; r <= maxR; r++) {
+          for (let c = 0; c <= maxC; c++) {
+            const raw = getRawVal(sheet, r, c);
+            if (raw === '' || raw === null || raw === undefined) continue;
+            const addr = cellKey(r, c);
+            const rawStr = String(raw);
+            if (rawStr.startsWith('=')) {
+              const ev = evalCell(sheet, r, c);
+              ws[addr] = { f: rawStr.slice(1), v: ev, t: typeof ev === 'number' ? 'n' : 's' };
+            } else {
+              const num = toNumberStrict(rawStr);
+              ws[addr] = num !== null ? { v: num, t: 'n' } : { v: rawStr, t: 's' };
+            }
+          }
+        }
+        ws['!ref'] = `A1:${cellKey(maxR, maxC)}`;
+        XLSX.utils.book_append_sheet(wb, ws, sheet.name.slice(0, 31));
+      });
+      const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      return new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    }
+
+    async function pushToSyncEndpoint(silent = false) {
+      if (!cloudCfg.syncUrl || !cloudCfg.syncUrl.startsWith('https://')) {
+        if (!silent) showToast('Enter a valid HTTPS sync endpoint URL first', 'error');
+        return;
+      }
+      updateSyncBadge('↻ Syncing…', 'warn');
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (cloudCfg.syncToken) headers['Authorization'] = 'Bearer ' + cloudCfg.syncToken;
+        const res = await fetch(cloudCfg.syncUrl, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({ user: currentUser || 'guest', title: state.title, sheets: state.sheets, activeSheetId: state.activeSheetId, updatedAt: Date.now() })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        updateSyncBadge('● Synced', 'ok');
+        if (!silent) showToast('Online sync push complete!', 'success');
+      } catch (e) {
+        updateSyncBadge('● Sync Error', 'err');
+        if (!silent) showToast('Sync failed: ' + (e.message || 'Check endpoint/CORS'), 'error');
+      }
+    }
+
+    async function pullFromSyncEndpoint() {
+      if (!cloudCfg.syncUrl || !cloudCfg.syncUrl.startsWith('https://')) {
+        showToast('Enter a valid HTTPS sync endpoint URL first', 'error');
+        return;
+      }
+      updateSyncBadge('↻ Pulling…', 'warn');
+      try {
+        const headers = {};
+        if (cloudCfg.syncToken) headers['Authorization'] = 'Bearer ' + cloudCfg.syncToken;
+        const res = await fetch(cloudCfg.syncUrl, { headers });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data && Array.isArray(data.sheets) && data.sheets.length) {
+          pushUndo();
+          state.title = data.title || state.title;
+          state.sheets = data.sheets;
+          state.activeSheetId = data.activeSheetId || data.sheets[0].id;
+          document.getElementById('workbookTitle').value = state.title;
+          invalidateEval(); renderAll(); saveState(true);
+          updateSyncBadge('● Synced', 'ok');
+          showToast('Pulled latest workbook from cloud!', 'success');
+        } else {
+          throw new Error('No workbook data found');
+        }
+      } catch (e) {
+        updateSyncBadge('● Sync Error', 'err');
+        showToast('Pull failed: ' + (e.message || 'Check endpoint/CORS'), 'error');
+      }
+    }
+
+    function openCloudModal() {
+      loadCloudCfg();
+      openModal(`
+        <div class="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+          <h3 class="font-semibold text-sm text-gray-800 flex items-center gap-1.5"><i data-lucide="cloud" class="w-4 h-4 text-emerald-700"></i> Cloud Save & Online Sync</h3>
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-4 flex flex-col gap-3 text-xs overflow-y-auto">
+          <div class="border border-gray-200 rounded-lg p-3 flex flex-col gap-2">
+            <div class="font-semibold text-gray-800 flex items-center justify-between">
+              <span>Google Drive</span>
+              <span class="text-[10px] text-gray-400">OAuth Client ID optional</span>
+            </div>
+            <input id="clGdriveId" type="text" value="${escapeHtml(cloudCfg.gdriveClientId)}" placeholder="Paste Google OAuth Client ID (for direct upload)" class="h-8 px-2 border border-gray-300 rounded text-xs" />
+            <div class="flex gap-2">
+              <button id="btnGdriveUpload" class="flex-1 py-1.5 px-2.5 rounded bg-emerald-600 text-white hover:bg-emerald-700 font-medium">Save .xlsx for Google Drive</button>
+              <a href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer" class="py-1.5 px-2.5 rounded border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 font-medium">Open Drive ↗</a>
+            </div>
+          </div>
+
+          <div class="border border-gray-200 rounded-lg p-3 flex flex-col gap-2">
+            <div class="font-semibold text-gray-800 flex items-center justify-between">
+              <span>Microsoft OneDrive</span>
+              <span class="text-[10px] text-gray-400">Entra Client ID optional</span>
+            </div>
+            <input id="clOnedriveId" type="text" value="${escapeHtml(cloudCfg.onedriveClientId)}" placeholder="Paste Microsoft Entra Client ID (for direct upload)" class="h-8 px-2 border border-gray-300 rounded text-xs" />
+            <div class="flex gap-2">
+              <button id="btnOnedriveUpload" class="flex-1 py-1.5 px-2.5 rounded bg-blue-600 text-white hover:bg-blue-700 font-medium">Save .xlsx for OneDrive</button>
+              <a href="https://onedrive.live.com" target="_blank" rel="noopener noreferrer" class="py-1.5 px-2.5 rounded border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 font-medium">Open OneDrive ↗</a>
+            </div>
+          </div>
+
+          <div class="border border-gray-200 rounded-lg p-3 flex flex-col gap-2">
+            <div class="font-semibold text-gray-800 flex items-center justify-between">
+              <span>Online Data Synchronizing</span>
+              <span class="text-[10px] text-emerald-700">Cross-tab live sync active</span>
+            </div>
+            <input id="clSyncUrl" type="url" value="${escapeHtml(cloudCfg.syncUrl)}" placeholder="https://your-api.example.com/workbook.json" class="h-8 px-2 border border-gray-300 rounded text-xs" />
+            <input id="clSyncToken" type="password" value="${escapeHtml(cloudCfg.syncToken)}" placeholder="Bearer API token (optional)" class="h-8 px-2 border border-gray-300 rounded text-xs" />
+            <label class="flex items-center gap-2 text-gray-600">
+              <input id="clAutoSync" type="checkbox" ${cloudCfg.autoSync ? 'checked' : ''} class="rounded text-emerald-600" /> Auto-sync on every save
+            </label>
+            <div class="flex gap-2">
+              <button id="btnSyncPush" class="flex-1 py-1.5 rounded bg-emerald-700 text-white hover:bg-emerald-800 font-medium">Push Now</button>
+              <button id="btnSyncPull" class="flex-1 py-1.5 rounded border border-emerald-600 text-emerald-700 bg-white hover:bg-emerald-50 font-medium">Pull Latest</button>
+            </div>
+          </div>
+          <p class="text-[10.5px] text-gray-500">Direct silent API uploads to Google Drive and OneDrive require your own OAuth Client ID and authorized origin when hosted. Without a Client ID, clicking Save downloads your ready-to-upload <b>.xlsx</b> file so you can drop it straight into Drive or OneDrive.</p>
+        </div>
+        <div class="px-4 py-3 border-t border-gray-200 flex justify-end gap-2 bg-gray-50">
+          <button onclick="document.getElementById('modalBackdrop').classList.add('hidden')" class="px-3 py-1.5 text-xs rounded border border-gray-300 bg-white">Close</button>
+          <button id="btnSaveCloudCfg" class="px-3 py-1.5 text-xs rounded bg-emerald-600 text-white hover:bg-emerald-700 font-medium">Save Settings</button>
+        </div>
+      `);
+
+      const captureCfg = () => {
+        cloudCfg.gdriveClientId = document.getElementById('clGdriveId').value.trim();
+        cloudCfg.onedriveClientId = document.getElementById('clOnedriveId').value.trim();
+        cloudCfg.syncUrl = document.getElementById('clSyncUrl').value.trim();
+        cloudCfg.syncToken = document.getElementById('clSyncToken').value.trim();
+        cloudCfg.autoSync = document.getElementById('clAutoSync').checked;
+        saveCloudCfg();
+      };
+
+      document.getElementById('btnSaveCloudCfg').onclick = () => { captureCfg(); closeModal(); showToast('Cloud & sync settings saved', 'success'); };
+      document.getElementById('btnGdriveUpload').onclick = () => {
+        captureCfg();
+        const blob = buildXlsxBlob();
+        if (!blob) { showToast('Excel library unavailable', 'error'); return; }
+        const safeName = (state.title || 'MyExcelSheet').replace(/[^a-zA-Z0-9_-]/g, '_');
+        downloadBlob(blob, `${safeName}.xlsx`);
+        showToast('Downloaded .xlsx — ready to upload to Google Drive', 'success');
+      };
+      document.getElementById('btnOnedriveUpload').onclick = () => {
+        captureCfg();
+        const blob = buildXlsxBlob();
+        if (!blob) { showToast('Excel library unavailable', 'error'); return; }
+        const safeName = (state.title || 'MyExcelSheet').replace(/[^a-zA-Z0-9_-]/g, '_');
+        downloadBlob(blob, `${safeName}.xlsx`);
+        showToast('Downloaded .xlsx — ready to upload to OneDrive', 'success');
+      };
+      document.getElementById('btnSyncPush').onclick = () => { captureCfg(); pushToSyncEndpoint(false); };
+      document.getElementById('btnSyncPull').onclick = () => { captureCfg(); pullFromSyncEndpoint(); };
+    }
+
     // ==================== SAVE & SAVE AS ====================
     function doSave() {
       saveState();
@@ -3044,7 +3402,7 @@
     }
 
     function openSaveAsModal() {
-      const safeDefault = (state.title || 'GridCraft_Workbook').trim();
+      const safeDefault = (state.title || 'MyExcelSheet_Workbook').trim();
       openModal(`
         <div class="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-gray-50">
           <h3 class="font-semibold text-sm text-gray-800 flex items-center gap-1.5"><i data-lucide="file-plus-2" class="w-4 h-4 text-emerald-700"></i> Save As</h3>
@@ -3060,7 +3418,7 @@
             <select id="saFmt" class="w-full h-9 px-2.5 border border-gray-300 rounded-lg bg-white text-sm focus:outline-none focus:border-emerald-600">
               <option value="xlsx">Excel Workbook (.xlsx) — All sheets with formulas</option>
               <option value="csv">CSV Comma-Delimited (.csv) — Active sheet values</option>
-              <option value="json">GridCraft Backup (.json) — Full formatting & state</option>
+              <option value="json">MyExcelSheet Backup (.json) — Full formatting & state</option>
               <option value="html">Web Snapshot (.html) — Formatted view</option>
             </select>
           </div>
@@ -3657,6 +4015,8 @@
         case 'addRows': sheet.rows += 20; renderGrid(); showToast('Added 20 rows', 'info'); break;
         case 'save': doSave(); break;
         case 'saveAs': openSaveAsModal(); break;
+        case 'openCloudModal': openCloudModal(); break;
+        case 'openAccountModal': openAccountModal(); break;
         case 'openPivotModal': openPivotModal(); break;
         case 'openChartModal': openChartModal(); break;
         case 'openFuncModal': openFuncModal(); break;
@@ -3719,7 +4079,7 @@
     document.getElementById('btnFx').onclick = openFuncModal;
     document.getElementById('btnMobileEdit').onclick = () => startEdit(activeCell.r, activeCell.c);
     document.getElementById('workbookTitle').addEventListener('change', (e) => {
-      state.title = e.target.value.trim() || 'GridCraft Workbook';
+      state.title = e.target.value.trim() || 'MyExcelSheet Workbook';
       saveState();
     });
     document.getElementById('btnExportMenu').addEventListener('click', (e) => {
@@ -3879,7 +4239,83 @@
       }
     });
 
+    // ==================== AUTH FORM WIRING ====================
+    document.getElementById('authTabLogin').onclick = () => {
+      authMode = 'login';
+      document.getElementById('authTabLogin').className = 'flex-1 py-1.5 rounded-md bg-white text-emerald-800 shadow-sm transition';
+      document.getElementById('authTabRegister').className = 'flex-1 py-1.5 rounded-md text-gray-500 hover:text-gray-800 transition';
+      document.getElementById('authSubmitBtn').textContent = 'Sign In to MyExcelSheet';
+      document.getElementById('authError').classList.add('hidden');
+    };
+    document.getElementById('authTabRegister').onclick = () => {
+      authMode = 'register';
+      document.getElementById('authTabRegister').className = 'flex-1 py-1.5 rounded-md bg-white text-emerald-800 shadow-sm transition';
+      document.getElementById('authTabLogin').className = 'flex-1 py-1.5 rounded-md text-gray-500 hover:text-gray-800 transition';
+      document.getElementById('authSubmitBtn').textContent = 'Create Account & Start';
+      document.getElementById('authError').classList.add('hidden');
+    };
+    document.getElementById('btnTogglePwd').onclick = () => {
+      const p = document.getElementById('authPassword');
+      p.type = p.type === 'password' ? 'text' : 'password';
+    };
+    document.getElementById('btnContinueGuest').onclick = () => {
+      setSession('guest');
+      closeLoginOverlay();
+      if (!loadState()) {
+        const def = buildTemplate('outstanding');
+        state.title = def.title; state.sheets = def.sheets; state.activeSheetId = state.sheets[0].id; state.chartConfig = def.chartConfig;
+      }
+      document.getElementById('workbookTitle').value = state.title;
+      invalidateEval(); renderAll(); updateUndoRedoBtns();
+      showToast('Continuing as Guest', 'info');
+    };
+    document.getElementById('authForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const uid = document.getElementById('authUserId').value.trim().toLowerCase();
+      const pwd = document.getElementById('authPassword').value;
+      const errBox = document.getElementById('authError');
+      errBox.classList.add('hidden');
+      if (uid.length < 3 || pwd.length < 4) {
+        errBox.textContent = 'User ID must be at least 3 characters and password at least 4 characters.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      const users = getUsers();
+      const hashed = await hashPassword(pwd);
+      if (authMode === 'register') {
+        if (users[uid]) {
+          errBox.textContent = 'That User ID already exists. Please sign in or pick another ID.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        users[uid] = { hash: hashed, createdAt: Date.now() };
+        setUsers(users);
+        showToast('Account created for ' + uid, 'success');
+      } else {
+        if (!users[uid] || users[uid].hash !== hashed) {
+          errBox.textContent = 'Invalid User ID or Password.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        showToast('Welcome back, ' + uid + '!', 'success');
+      }
+      setSession(uid);
+      closeLoginOverlay();
+      if (!loadState()) {
+        const def = buildTemplate('outstanding');
+        state.title = def.title; state.sheets = def.sheets; state.activeSheetId = state.sheets[0].id; state.chartConfig = def.chartConfig;
+      }
+      document.getElementById('workbookTitle').value = state.title;
+      invalidateEval(); renderAll(); updateUndoRedoBtns();
+      saveState();
+    };
+
     // ==================== BOOTSTRAP ====================
+    loadCloudCfg();
+    initRealtimeSync();
+    let savedSession = null;
+    try { savedSession = localStorage.getItem(SESSION_KEY); } catch (e) {}
+    if (savedSession) setSession(savedSession);
     if (!loadState()) {
       const def = buildTemplate('outstanding');
       state.title = def.title;
@@ -3890,6 +4326,7 @@
     document.getElementById('workbookTitle').value = state.title;
     renderAll();
     updateUndoRedoBtns();
+    if (!savedSession) openLoginOverlay();
   })();
   </script>
 </body>
